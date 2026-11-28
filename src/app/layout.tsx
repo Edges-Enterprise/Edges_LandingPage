@@ -64,10 +64,12 @@ export const metadata: Metadata = {
   creator: SITE_NAME,
   publisher: SITE_NAME,
   category: "finance",
+  manifest: "/manifest.json",
   alternates: {
     canonical: "/",
     languages: {
       "en-NG": "/",
+      "x-default": "/",
     },
   },
   robots: {

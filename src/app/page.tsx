@@ -11,7 +11,6 @@ export const metadata: Metadata = {
   },
   description:
     "Download Edges Network app for MTN, Airtel, Glo, and 9mobile data bundles in Nigeria. Get discounted airtime, pay utility bills, and buy WAEC/NECO pins instantly. Save up to 60% with guaranteed delivery.",
-  alternates: { canonical: "/" },
 };
 
 export default function LandingPage() {
