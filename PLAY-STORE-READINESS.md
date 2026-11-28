@@ -415,7 +415,7 @@ P2 is cleanup.**
       paths.
 - [ ] **P1-4 · Give Play a real URL.** The Data safety form needs a public
       privacy policy URL per app. For Simi that becomes
-      `https://telcos.opik.net/rw/simi/privacy`. Today the only thing available
+      `https://telcos.govt.hu/rw/simi/privacy`. Today the only thing available
       is the legacy global page, which names the wrong company and country.
 - [ ] **P1-5 · Author Simi listing content.** See §G above for exactly what
       this is and the sizes Play enforces. Needs a decision on where it lives:
@@ -460,7 +460,7 @@ P2 is cleanup.**
             `generatePrivacyPolicy()` in `constants/legalTextGenerator.ts`,
             naming the designated email explicitly.
       - [ ] Use that page's URL in the Data safety form
-            (`https://telcos.opik.net/rw/simi/privacy`).
+            (`https://telcos.govt.hu/rw/simi/privacy`).
       - [ ] Confirm the in-app and email paths delete the same data, so the
             policy does not over-promise. In-app deletes wallet balance,
             transaction history, personal info, and virtual accounts.

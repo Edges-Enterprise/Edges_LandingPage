@@ -15,7 +15,7 @@ const openApiSpec = {
   },
   servers: [
     {
-      url: "https://telco.opik.net/api/v1",
+      url: "https://telcos.govt.hu/api/v1",
       description: "Production server",
     },
   ],

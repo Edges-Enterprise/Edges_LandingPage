@@ -1,7 +1,7 @@
 // src/app/[countryCode]/[storeName]/privacy/page.tsx
 //
 // Public privacy policy for a tenant store. This is the URL submitted to Google
-// Play's Data safety form (e.g. https://telcos.opik.net/rw/simi/privacy), so it
+// Play's Data safety form (e.g. https://telcos.govt.hu/rw/simi/privacy), so it
 // must render for signed-out visitors and state how to request account deletion.
 import type { Metadata } from "next";
 import { getCountryConfig } from "@/config/countries";
