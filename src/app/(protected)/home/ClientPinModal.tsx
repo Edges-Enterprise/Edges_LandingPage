@@ -2,6 +2,7 @@
 
 "use client";
 
+import { useFeedback } from "@/components/feedback/FeedbackProvider";
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 import { useRouter } from "next/navigation";
@@ -14,6 +15,7 @@ interface Props {
 }
 
 export default function ClientPinModal({ visible, user }: Props) {
+  const feedback = useFeedback();
   const router = useRouter();
 
   const [isVisible, setIsVisible] = useState(visible);
@@ -67,7 +69,10 @@ export default function ClientPinModal({ visible, user }: Props) {
       }
 
       closeCreateModal();
-      alert("Transaction PIN created successfully.");
+      feedback.success(
+        "Transaction PIN created",
+        "Your PIN is set — you can now approve purchases instantly.",
+      );
       router.refresh();
     } catch (err: any) {
       console.error("PIN creation error:", err);

@@ -2,6 +2,7 @@
 
 "use client";
 
+import { useFeedback } from "@/components/feedback/FeedbackProvider";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { FaChevronLeft, FaChevronDown, FaSignOutAlt } from "react-icons/fa";
@@ -22,6 +23,7 @@ export default function SettingsClient({
   initialProfile,
   sections,
 }: SettingsClientProps) {
+  const feedback = useFeedback();
   const router = useRouter();
   const [openSection, setOpenSection] = useState<string | null>(null);
   const [notificationsEnabled, setNotificationsEnabled] = useState(
@@ -73,7 +75,10 @@ export default function SettingsClient({
         setModals((prev) => ({ ...prev, delete: true }));
         break;
       default:
-        alert(`${item} feature coming soon.`);
+        feedback.info(
+          `${item} is coming soon`,
+          "We're still building this one — check back shortly.",
+        );
     }
   };
 

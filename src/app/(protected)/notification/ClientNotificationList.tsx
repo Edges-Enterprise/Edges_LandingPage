@@ -1,5 +1,6 @@
 "use client";
 
+import { useFeedback } from "@/components/feedback/FeedbackProvider";
 import React, { useState, useTransition } from "react";
 import { IoClose } from "react-icons/io5";
 import { FaBell, FaTrash, FaGift, FaCreditCard } from "react-icons/fa6";
@@ -226,6 +227,7 @@ export default function ClientNotificationsList({
   initialNotifications,
   userEmail,
 }: Props) {
+  const feedback = useFeedback();
   const [notifications, setNotifications] =
     useState<Notification[]>(initialNotifications);
   const [isPending, startTransition] = useTransition();
@@ -240,7 +242,7 @@ export default function ClientNotificationsList({
       if (result.error) {
         // Revert on error
         setNotifications(initialNotifications);
-        alert(result.error);
+        feedback.error("Couldn't update notifications", result.error);
       }
     });
   };
@@ -257,10 +259,14 @@ export default function ClientNotificationsList({
     console.log("Notification pressed:", notification);
   };
 
-  const handleClearAll = () => {
-    if (!confirm("Are you sure you want to clear all notifications?")) {
-      return;
-    }
+  const handleClearAll = async () => {
+    const confirmed = await feedback.confirm({
+      title: "Clear all notifications?",
+      message: "Every notification will be removed from your list. This can't be undone.",
+      confirmText: "Clear all",
+      destructive: true,
+    });
+    if (!confirmed) return;
 
     // Optimistic update
     setNotifications([]);
@@ -271,7 +277,7 @@ export default function ClientNotificationsList({
       if (result.error) {
         // Revert on error
         setNotifications(initialNotifications);
-        alert(result.error);
+        feedback.error("Couldn't update notifications", result.error);
       }
     });
   };

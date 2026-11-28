@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
 import { Geist, Geist_Mono } from "next/font/google";
 import { getCountryConfig } from "@/config/countries";
+import FeedbackProvider from "@/components/feedback/FeedbackProvider";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -266,7 +267,7 @@ export default async function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
-        {children}
+        <FeedbackProvider>{children}</FeedbackProvider>
 
         <script
           type="application/ld+json"

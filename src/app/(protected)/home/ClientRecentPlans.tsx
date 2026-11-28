@@ -2,6 +2,7 @@
 // app/(protected)/home/ClientRecentPlans.tsx
 "use client";
 
+import { useFeedback } from "@/components/feedback/FeedbackProvider";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
@@ -35,13 +36,17 @@ export default function ClientRecentPlans({
   user,
 }: Props) {
   const router = useRouter();
+  const feedback = useFeedback();
   
   const [isPinModalVisible, setIsPinModalVisible] = useState(false);
   const [isPurchasing, setIsPurchasing] = useState<string | null>(null);
 
   const handleSwipePurchase = async (plan: PopularPlan) => {
     if (!user) {
-      alert("You must be logged in to make a purchase.");
+      feedback.error(
+        "Sign in to continue",
+        "You need an account before you can buy a plan.",
+      );
       router.push("/sign-in");
       return;
     }
@@ -58,7 +63,10 @@ export default function ClientRecentPlans({
       router.push(`/data/${networkCode}`);
     } catch (error) {
       console.error("Navigation error:", error);
-      alert("Failed to navigate. Please try again.");
+      feedback.error(
+        "Couldn't open that plan",
+        "Something went wrong on the way to checkout. Please try again.",
+      );
     } finally {
       setIsPurchasing(null);
     }

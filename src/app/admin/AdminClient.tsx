@@ -1,5 +1,6 @@
 "use client";
 
+import { useFeedback } from "@/components/feedback/FeedbackProvider";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -102,6 +103,7 @@ export default function AdminClient({
   loadErrors: string[];
 }) {
   const router = useRouter();
+  const feedback = useFeedback();
   const [tab, setTab] = useState<Tab>("overview");
   const [data, setData] = useState<AdminSections>(sections);
   const [toast, setToast] = useState<Toast | null>(null);
@@ -262,6 +264,7 @@ function SectionPanel({
   movePlan: (section: Section, id: number, patch: Partial<AdminPlan>) => void;
   onBulkApplied: () => void;
 }) {
+  const feedback = useFeedback();
   const [network, setNetwork] = useState("ALL");
   const [search, setSearch] = useState("");
   const [showAvailable, setShowAvailable] = useState(false);
@@ -340,11 +343,13 @@ function SectionPanel({
     }
     const scope = network === "ALL" ? "every network" : network;
     const verb = bulkMode === "margin_pct" ? "cost plus" : "the current price plus";
-    if (
-      !window.confirm(
-        `Reprice ${scope} in ${SECTION_LABEL[section]} to ${verb} ${percent}%? Sales below cost are floored at cost.`,
-      )
-    ) {
+    const confirmed = await feedback.confirm({
+      title: `Reprice ${scope}?`,
+      message: `${SECTION_LABEL[section]} prices move to ${verb} ${percent}%. Sales below cost are floored at cost.`,
+      confirmText: "Reprice",
+      destructive: true,
+    });
+    if (!confirmed) {
       return;
     }
 
@@ -1621,6 +1626,7 @@ type CustomerTx = {
 };
 
 function CustomersPanel({ notify }: { notify: (text: string, bad?: boolean) => void }) {
+  const feedback = useFeedback();
   const [term, setTerm] = useState("");
   const [rows, setRows] = useState<CustomerRow[]>([]);
   const [selected, setSelected] = useState<CustomerRow | null>(null);
@@ -1663,7 +1669,13 @@ function CustomersPanel({ notify }: { notify: (text: string, bad?: boolean) => v
 
   const resetPin = async () => {
     if (!selected) return;
-    if (!window.confirm(`Clear ${selected.email}'s transaction PIN?`)) return;
+    const confirmed = await feedback.confirm({
+      title: "Clear transaction PIN?",
+      message: `${selected.email} will set a new PIN in the app before their next purchase.`,
+      confirmText: "Clear PIN",
+      destructive: true,
+    });
+    if (!confirmed) return;
     const result = await resetCustomerPinAction({ email: selected.email });
     if (result.error) {
       notify(result.error, true);
@@ -1675,7 +1687,15 @@ function CustomersPanel({ notify }: { notify: (text: string, bad?: boolean) => v
   const suspend = async () => {
     if (!selected) return;
     const next = !selected.is_suspended;
-    if (!window.confirm(`${next ? "Suspend" : "Restore"} ${selected.email}?`)) return;
+    const confirmed = await feedback.confirm({
+      title: next ? "Suspend this customer?" : "Restore this customer?",
+      message: next
+        ? `${selected.email} cannot buy anything until restored.`
+        : `${selected.email} regains access immediately.`,
+      confirmText: next ? "Suspend" : "Restore",
+      destructive: next,
+    });
+    if (!confirmed) return;
     const result = await setCustomerSuspendedAction({
       email: selected.email,
       suspended: next,

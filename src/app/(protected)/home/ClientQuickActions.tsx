@@ -1,6 +1,7 @@
 // app/(protected)/home/ClientQuickActions.tsx
 "use client";
 
+import { useFeedback } from "@/components/feedback/FeedbackProvider";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import {
@@ -43,10 +44,14 @@ const iconMap: {
 
 export default function ClientQuickActions({ actions, user }: Props) {
   const router = useRouter();
+  const feedback = useFeedback();
 
   const handlePress = (action: Action) => {
     if (!user && action.route !== "commingsoon") {
-      alert("Please log in to access this feature.");
+      feedback.info(
+        "Sign in to continue",
+        "This feature is available once you sign in.",
+      );
       router.push("/sign-in");
       return;
     }

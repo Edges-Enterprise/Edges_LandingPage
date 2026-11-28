@@ -2,6 +2,7 @@
 
 "use client";
 
+import { useFeedback } from "@/components/feedback/FeedbackProvider";
 import { useState } from "react";
 import { IoClose, IoEye, IoEyeOff, IoReloadOutline } from "react-icons/io5";
 import { useRouter } from "next/navigation";
@@ -15,6 +16,7 @@ interface CreatePinModalProps {
 
 export const CreatePinModal = ({ isOpen, onClose, user }: CreatePinModalProps) => {
   const router = useRouter();
+  const feedback = useFeedback();
   const [newPin, setNewPin] = useState("");
   const [confirmPin, setConfirmPin] = useState("");
   const [showNewPin, setShowNewPin] = useState(false);
@@ -54,7 +56,10 @@ export const CreatePinModal = ({ isOpen, onClose, user }: CreatePinModalProps) =
         return;
       }
 
-      alert("Transaction PIN created successfully.");
+      feedback.success(
+        "Transaction PIN created",
+        "Your PIN is set — you can now approve purchases instantly.",
+      );
       setNewPin("");
       setConfirmPin("");
       setShowNewPin(false);
