@@ -1201,3 +1201,25 @@ and `/ng/<slug>` must render plans with prices. Credits − debits in
   Do not add a customer discount without checking this first — it is margin.
 - Exam responses carry `pin` as one `pin<=>serial` string, not a `pins` array.
 - Bill responses carry `charges`, but ours are 0; cable responses carry too.
+
+## User feedback: never call window.alert / window.confirm
+
+Native dialogs render in the operating system's chrome, which breaks the brand
+and looks broken on phones. Use the themed layer instead:
+
+```tsx
+const feedback = useFeedback();
+feedback.success("Transaction PIN created", "Your PIN is set — you can now approve purchases.");
+feedback.error("Couldn't update notifications", result.error);
+feedback.info("Password is coming soon");
+await feedback.alert({ title: "Sign in to continue", message: "..." });      // resolves void
+const ok = await feedback.confirm({ title: "Clear all?", destructive: true }); // resolves boolean
+```
+
+`components/feedback/FeedbackProvider` is mounted in `app/layout.tsx`, so any
+client component under it can call the hook. Toasts stack bottom-right on
+desktop and full width on phones, dismiss themselves (4.5s, 6s for errors) and
+are announced via `aria-live`; dialogs close on Escape/backdrop and focus the
+primary button. A new surface that needs an OS-style permission (push,
+clipboard) should explain itself with a themed prompt first and only then call
+the browser API — see `FCMTokenSync`.
