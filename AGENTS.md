@@ -1177,3 +1177,29 @@ Verify after committing: `getStoreReadiness` must return `canSell: true` (needs
 phone + an active `global_virtual_accounts` row + `global_wallets.balance > 0`),
 and `/ng/<slug>` must render plans with prices. Credits − debits in
 `global_transactions` should equal the carried wallet balance exactly.
+
+## Metadata / SEO layers
+
+`src/lib/seo/metadata.ts` builds every page's metadata; prefer it over inline
+`metadata` objects.
+
+- `buildPlatformMetadata()` — Telcos brand defaults (root layout)
+- `buildCountryMetadata(code)` — `/[countryCode]` routes: locale, currency,
+  `geo.region`/`placename`, hreflang across the 20 supported countries + `x-default`
+- `buildTenantMetadata()` / `buildPrivateMetadata()` — storefronts vs consoles:
+  store name, logo as icon, brand colour, `Store` JSON-LD; consoles are
+  `noindex,follow=false`
+- `buildApplyMetadata(code)` — reseller application wizard
+
+Absolute URLs derive from `NEXT_PUBLIC_APP_URL`, so previews and mirrors
+advertise themselves. A store's canonical pins to `global_reseller_applications
+.country_code`, so the same storefront under another country prefix points back
+to its own market instead of duplicating.
+
+Platform icons come from the `app/` file conventions (`favicon.ico`, `icon.png`,
+`apple-icon.png`); they must be **RGBA** PNGs or the Next build fails with
+"Format error decoding Ico". Store social cards are rendered on demand by
+`app/[countryCode]/[storeName]/opengraph-image.tsx`: in satori, any `div` whose
+children arrive as an array (e.g. text mixed with `{expression}`) needs an
+explicit `display: flex`, otherwise the route 500s with "failed to pipe
+response".
