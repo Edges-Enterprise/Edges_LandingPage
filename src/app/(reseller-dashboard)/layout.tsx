@@ -8,6 +8,7 @@ import "./../reseller.css";
 export const metadata: Metadata = {
   title: "Dashboard",
   description: "Manage your store, customers, and orders from your dashboard",
+  robots: { index: false, follow: false, googleBot: { index: false, follow: false } },
 };
 
 export default async function ResellerDashboardLayout({

@@ -5,8 +5,9 @@ import { Inter } from "next/font/google"; // Or your preferred font
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Sign In - Edges Network",
+  title: "Sign in",
   description: "Sign in to your account",
+  robots: { index: false, follow: false },
 };
 
 export default function SignInLayout({

@@ -1,7 +1,9 @@
 // src/app/[countryCode]/apply/page.tsx
+import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { getCountryConfig } from "@/config/countries";
 import { CountryProvider } from "@/providers/CountryProvider";
+import { buildApplyMetadata } from "@/lib/seo/metadata";
 import ApplicationClient from "./ApplicationClient";
 import "@/app/reseller.css";
 
@@ -9,6 +11,15 @@ interface ApplyPageProps {
   params: {
     countryCode: string;
   };
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ countryCode: string }>;
+}): Promise<Metadata> {
+  const { countryCode } = await params;
+  return buildApplyMetadata(countryCode);
 }
 
 async function getTranslations(language: string) {

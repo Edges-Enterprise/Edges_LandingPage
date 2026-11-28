@@ -1,6 +1,11 @@
 // src/app/[countryCode]/[storeName]/layout.tsx
 import type { Metadata } from "next";
+import { cache } from "react";
 import { createAdminClient } from "@/lib/supabase/admin";
+import {
+  buildTenantJsonLd,
+  buildTenantMetadata,
+} from "@/lib/seo/metadata";
 import StoreLayoutClient from "./StoreLayoutClient";
 
 interface StoreLayoutProps {
@@ -10,7 +15,7 @@ interface StoreLayoutProps {
 
 const DEFAULT_ICON = "/favicon.ico";
 
-async function getStoreForMetadata(storeName: string) {
+const getStoreForMetadata = cache(async (storeName: string) => {
   // Admin client: this runs at request/render time before any user
   // session exists (and for crawlers), so it must bypass RLS the same
   // way the legacy getResellerByStoreName()/getStoreAsset() did.
@@ -18,54 +23,32 @@ async function getStoreForMetadata(storeName: string) {
 
   const { data, error } = await supabase
     .from("global_reseller_applications")
-    .select("id, store_name, store_slug, logo_url, brand_color")
+    .select("id, store_name, store_slug, logo_url, brand_color, country_code")
     .eq("store_slug", storeName)
     .eq("application_status", "active")
     .single();
 
   if (error || !data) return null;
   return data;
-}
-
-function formatStoreName(storeName: string) {
-  return storeName
-    .split("-")
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-    .join(" ");
-}
+});
 
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ countryCode: string; storeName: string }>;
 }): Promise<Metadata> {
-  const { storeName } = await params;
+  const { countryCode, storeName } = await params;
   const store = await getStoreForMetadata(storeName);
 
-  const displayName = store?.store_name || formatStoreName(storeName);
-  const iconUrl = store?.logo_url || DEFAULT_ICON;
-
-  return {
-    title: displayName,
-    description: `Welcome to ${displayName}`,
-    icons: {
-      icon: [
-        {
-          url: iconUrl,
-          sizes: "32x32",
-          type: "image/png",
-        },
-      ],
-      shortcut: iconUrl,
-      apple: iconUrl,
-    },
-    openGraph: {
-      title: displayName,
-      description: `Welcome to ${displayName}`,
-      images: store?.logo_url ? [store.logo_url] : [],
-      type: "website",
-    },
-  };
+  // Tenant layer: the storefront advertises this store, its logo and its
+  // country — not the platform brand.
+  return buildTenantMetadata({
+    countryCode: store?.country_code || countryCode,
+    storeSlug: storeName,
+    storeName: store?.store_name ?? null,
+    logoUrl: store?.logo_url ?? null,
+    brandColor: store?.brand_color ?? null,
+  });
 }
 
 export default async function StoreLayout({
@@ -73,11 +56,29 @@ export default async function StoreLayout({
   params,
 }: StoreLayoutProps) {
   const { countryCode, storeName } = await params;
+  const store = await getStoreForMetadata(storeName);
 
+  const storeJsonLd = buildTenantJsonLd({
+    countryCode: store?.country_code || countryCode,
+    storeSlug: storeName,
+    storeName: store?.store_name ?? null,
+    logoUrl: store?.logo_url ?? null,
+    brandColor: store?.brand_color ?? null,
+  });
+
+  // Kept outside StoreLayoutClient: children of the client shell are streamed
+  // late, and crawlers should see the store's structured data in the first
+  // HTML response.
   return (
-    <StoreLayoutClient countryCode={countryCode} storeName={storeName}>
-      {children}
-    </StoreLayoutClient>
+    <>
+      <StoreLayoutClient countryCode={countryCode} storeName={storeName}>
+        {children}
+      </StoreLayoutClient>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(storeJsonLd) }}
+      />
+    </>
   );
 }
 

@@ -1,6 +1,7 @@
 // src/app/[countryCode]/dashboard/page.tsx
 import { cache } from "react";
 import type { Metadata } from "next";
+import { buildPrivateMetadata } from "@/lib/seo/metadata";
 import { redirect } from "next/navigation";
 import { createServerClient } from "@/lib/supabase/server";
 import { getCountryConfig } from "@/config/countries";
@@ -161,33 +162,26 @@ async function loadDetailFile(
   return (await import("@/messages/en/publishing.json")).default;
 }
 
-export async function generateMetadata(): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ countryCode: string }>;
+}): Promise<Metadata> {
+  const { countryCode } = await params;
   const user = await getAuthedUser();
   if (!user) {
-    return { title: "Dashboard" };
+    return { title: "Dashboard", robots: { index: false, follow: false } };
   }
 
   const dashboardData = await getDashboardData(user.id);
 
-  const storeName =
-    dashboardData?.store_name ||
-    (dashboardData?.store_slug
-      ? dashboardData.store_slug
-          .split("-")
-          .map((w: string) => w.charAt(0).toUpperCase() + w.slice(1))
-          .join(" ")
-      : "Reseller");
-
-  const iconUrl = dashboardData?.logo_url || DEFAULT_ICON;
-
-  return {
-    title: `${storeName} Dashboard`,
-    icons: {
-      icon: [{ url: iconUrl, sizes: "32x32", type: "image/png" }],
-      shortcut: iconUrl,
-      apple: iconUrl,
-    },
-  };
+  return buildPrivateMetadata({
+    countryCode,
+    storeSlug: dashboardData?.store_slug ?? dashboardData?.store_name ?? "dashboard",
+    storeName: dashboardData?.store_name ?? null,
+    logoUrl: dashboardData?.logo_url ?? null,
+    title: "Dashboard",
+  });
 }
 
 export default async function DashboardPage({ params }: DashboardPageProps) {
