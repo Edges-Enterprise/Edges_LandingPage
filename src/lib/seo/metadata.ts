@@ -353,7 +353,10 @@ export function buildApplyMetadata(countryCode: string): Metadata {
   return {
     title: { absolute: title },
     description,
-    alternates: { canonical: path },
+    alternates: {
+      canonical: path,
+      languages: hreflangAlternates((code) => `/${code}/apply`),
+    },
     robots: ROBOTS_PUBLIC,
     openGraph: {
       type: "website",
