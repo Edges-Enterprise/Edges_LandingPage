@@ -1240,10 +1240,18 @@ that button at the listing URL and delete the modal.
 
 ## Keeping the Render mirror awake
 
-`.github/workflows/keep-alive.yml` pings `https://edgesnetwork.k.vu/` every ten
-minutes so Render's free plan does not spin it down after 15 idle minutes.
-Scheduled workflows only run from the default branch, which is why the file
-lives on `main` even though it targets the mirror.
+`scripts/keep-alive.mjs` pings `https://edgesnetwork.k.vu/` so Render's free
+plan does not spin it down after 15 idle minutes. Two ways to run it:
+
+- `.github/workflows/keep-alive.yml` runs `node scripts/keep-alive.mjs --once`
+  every ten minutes. Scheduled workflows only fire from the default branch,
+  which is why that file lives on `main` even though it targets the mirror.
+- `node scripts/keep-alive.mjs` loops every 14 minutes, for an always-on box
+  of your own. `--once` makes it a single ping, suitable for cron.
+
+Ten minutes rather than fourteen in the workflow because GitHub delays
+scheduled runs by a few minutes under load, and a fourteen-minute gap with any
+delay at all lets the service sleep.
 
 The ping is gated to 07:00-21:00 UTC. Free instance hours are pooled across the
 whole workspace (750 per month), so keeping one service awake around the clock
