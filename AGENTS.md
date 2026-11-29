@@ -1223,3 +1223,17 @@ are announced via `aria-live`; dialogs close on Escape/backdrop and focus the
 primary button. A new surface that needs an OS-style permission (push,
 clipboard) should explain itself with a themed prompt first and only then call
 the browser API — see `FCMTokenSync`.
+
+## Public support and legal pages
+
+`/terms`, `/privacy` and `/contact` are public routes (they were dead footer
+links before) sharing the `components/LegalPage` shell — eyebrow, title,
+"last updated", stacked `<Section>` cards and a contact strip. Copy lives in
+`constants/support.ts` (`SUPPORT_EMAIL`, `SUPPORT_WHATSAPP`,
+`LEGAL_LAST_UPDATED`), so the email address appears in exactly one place.
+When the policy text changes, bump `LEGAL_LAST_UPDATED`.
+
+The home page CTA is `components/DownloadFromPlayStore`: it opens a themed
+"coming soon" modal instead of linking anywhere, because the Play Store
+listing is still in Google's review queue. When the app is approved, point
+that button at the listing URL and delete the modal.

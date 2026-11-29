@@ -47,7 +47,7 @@ const Footer: React.FC = () => {
           <Link href="/contact" className="hover:text-white transition-colors">
             Contact Us
           </Link>
-          <Link href="/help" className="hover:text-white transition-colors">
+          <Link href="/support" className="hover:text-white transition-colors">
             Help Center
           </Link>
         </div>
