@@ -1237,3 +1237,16 @@ The home page CTA is `components/DownloadFromPlayStore`: it opens a themed
 "coming soon" modal instead of linking anywhere, because the Play Store
 listing is still in Google's review queue. When the app is approved, point
 that button at the listing URL and delete the modal.
+
+## Keeping the Render mirror awake
+
+`.github/workflows/keep-alive.yml` pings `https://edgesnetwork.k.vu/` every ten
+minutes so Render's free plan does not spin it down after 15 idle minutes.
+Scheduled workflows only run from the default branch, which is why the file
+lives on `main` even though it targets the mirror.
+
+The ping is gated to 07:00-21:00 UTC. Free instance hours are pooled across the
+whole workspace (750 per month), so keeping one service awake around the clock
+would leave production with almost none and get it suspended. If the mirror
+needs to be warm at all hours, move it to the Starter plan, which has no
+spin-down and no hourly accounting; then the gate can go.
