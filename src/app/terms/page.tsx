@@ -52,9 +52,21 @@ export default function TermsPage() {
           ]}
         />
         <p>
-          Hot data deals are discounted by Edges Network from our own margin.
-          Flash sales are discounted by the network providers and are only
-          available while the provider's allocation lasts.
+          Hot data deals are discounted by Edges Network from our own margin
+          and stay available while the plan is on sale.
+        </p>
+        <p>
+          Flash sales are different. They are discounted by the network
+          providers and run only during promotional periods. Each flash sale is
+          limited to the stock the provider allocates, so it ends when the
+          promotional period closes, when the stock is finished, or when the
+          provider withdraws it, whichever comes first.
+        </p>
+        <p>
+          Once the stock is finished the plan goes back to its normal price, if
+          it is still offered at all, and the flash sale price cannot be
+          claimed afterwards. A flash sale price is not a permanent price and
+          does not apply outside its promotional period.
         </p>
       </Section>
 
