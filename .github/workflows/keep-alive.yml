@@ -44,13 +44,22 @@ jobs:
             echo "Outside the warm window (${WINDOW_START_UTC}:00-${WINDOW_END_UTC}:00 UTC); letting the service sleep."
           fi
 
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.warm == 'true'
+
+      - uses: actions/setup-node@v4
+        if: steps.gate.outputs.warm == 'true'
+        with:
+          node-version: "22"
+
       - name: Ping the mirror
         if: steps.gate.outputs.warm == 'true'
+        env:
+          KEEP_ALIVE_URL: ${{ env.TARGET }}
         run: |
           for attempt in 1 2 3; do
-            code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 60 "$TARGET" || echo 000)
-            echo "attempt $attempt -> $code"
-            [ "$code" = "200" ] && exit 0
+            node scripts/keep-alive.mjs --once && exit 0
+            echo "attempt $attempt failed"
             sleep 15
           done
           echo "::error::$TARGET did not answer 200 after three attempts"
