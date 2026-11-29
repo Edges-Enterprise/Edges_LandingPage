@@ -35,12 +35,12 @@ export default function ProtectedLayoutClient({
   if (shouldExclude) return <>{children}</>;
 
   return (
-    <div className="min-h-screen bg-black text-white flex flex-col">
+    <div className="min-h-screen bg-black text-white flex flex-col overflow-x-hidden">
       {userId && <FCMTokenSync userId={userId} />}
 
       <main className="flex-1 pt-4 pb-20 px-4">{children}</main>
 
-      <nav className="fixed bottom-0 left-0 right-0 bg-black border-t border-gray-700 p-4 flex justify-around z-10">
+      <nav className="fixed bottom-0 left-0 right-0 bg-black border-t border-gray-700 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] flex justify-around z-10">
         {navItems.map(({ href, icon: Icon, label }) => {
           const isActive = pathname === href;
           return (
