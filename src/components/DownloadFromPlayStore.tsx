@@ -74,9 +74,8 @@ export default function DownloadFromPlayStore() {
                 Coming soon to Google Play
               </h2>
               <p className="mt-2 text-sm leading-relaxed text-gray-400">
-                The Edges Network Android app has been with Google for review
-                since the 24th. As soon as it clears review, this button opens
-                the Play Store listing.
+                The Edges Network Android app is still in review. As soon as it
+                is approved, this button opens the Play Store listing.
               </p>
               <p className="mt-3 text-sm leading-relaxed text-gray-400">
                 Need it today? Message us and we&apos;ll send you the install
