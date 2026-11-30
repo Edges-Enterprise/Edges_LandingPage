@@ -9,6 +9,10 @@
 // On the free plan the service is asleep before the first request arrives, so
 // that request pays the cold start. The point of the ping is the requests
 // after it.
+//
+// The mirror is normally kept warm by an UptimeRobot monitor (5-minute HTTP
+// checks), not by this script. Use it when the monitor is paused, or to warm
+// the service before a demo.
 
 const url = process.env.KEEP_ALIVE_URL ?? "https://edgesnetwork.k.vu/";
 const intervalMinutes = Number(process.env.KEEP_ALIVE_INTERVAL ?? 14);
