@@ -1,7 +1,8 @@
 "use client";
 import { motion } from "framer-motion";
 import Image from "next/image";
-import Link from "next/link";
+import { FaGooglePlay } from "react-icons/fa";
+import { PLAY_STORE_URL } from "@/constants";
 // import InstallationGuide from '@/components/InstallationGuide';
 
 // Then add <InstallationGuide /> after <Features />
@@ -68,13 +69,25 @@ const Hero: React.FC = () => {
           transition={{ duration: 0.5, delay: 0.6 }}
           className="mb-12"
         >
-          <Link
- //   href="https://files.fm/f/m6f9xk9kj8"
-            href="https://files.fm/f/z327txaqrt"
-    className="inline-block bg-blue-800 text-white px-12 py-2 rounded-3xl text-lg font-semibold hover:bg-blue-700"
-  >
-    Download Now
-  </Link>
+          <div className="flex flex-col items-center justify-center gap-3 sm:flex-row">
+            <a
+              href={PLAY_STORE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 bg-blue-800 text-white px-10 py-3 rounded-3xl text-lg font-semibold hover:bg-blue-700 transition-colors"
+            >
+              <FaGooglePlay className="w-5 h-5" />
+              Get it on Google Play
+            </a>
+            <a
+              href="https://files.fm/f/z327txaqrt"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-block border border-blue-800/60 text-[#D7A77F] px-8 py-3 rounded-3xl text-base font-medium hover:bg-blue-800/10 transition-colors"
+            >
+              Download APK directly
+            </a>
+          </div>
         </motion.div>
 
         {/* How to Install Section */}

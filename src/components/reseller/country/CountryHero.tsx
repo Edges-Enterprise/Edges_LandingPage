@@ -3,7 +3,9 @@
 
 import { useInView } from "@/hooks/useInView";
 import { ArrowRight, Users, Zap, Smartphone, Store } from "lucide-react";
+import { FaGooglePlay } from "react-icons/fa";
 import { useEffect, useState } from "react";
+import { PLAY_STORE_URL } from "@/constants";
 import { CountryConfig } from "@/config/countries";
 
 interface CountryHeroProps {
@@ -280,6 +282,39 @@ export default function CountryHero({
           }}
         >
           {t?.hero?.ctaSecondary || "See How It Works"}
+        </a>
+        <a
+          href={PLAY_STORE_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 8,
+            background: "transparent",
+            color: "var(--accent-lt)",
+            textDecoration: "none",
+            fontWeight: 500,
+            fontSize: "0.95rem",
+            padding: "0.85rem 2rem",
+            borderRadius: 10,
+            border: "1px solid rgba(201,138,84,0.28)",
+            transition: "border-color 0.2s, background 0.2s",
+          }}
+          onMouseEnter={(e) => {
+            (e.currentTarget as HTMLElement).style.borderColor =
+              "rgba(201,138,84,0.45)";
+            (e.currentTarget as HTMLElement).style.background =
+              "rgba(201,138,84,0.05)";
+          }}
+          onMouseLeave={(e) => {
+            (e.currentTarget as HTMLElement).style.borderColor =
+              "rgba(201,138,84,0.28)";
+            (e.currentTarget as HTMLElement).style.background = "transparent";
+          }}
+        >
+          <FaGooglePlay size={14} />{" "}
+          {t?.hero?.ctaApp || "Get it on Google Play"}
         </a>
       </div>
 
