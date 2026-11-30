@@ -2,6 +2,8 @@
 "use client";
 
 import Image from "next/image";
+import { FaGooglePlay } from "react-icons/fa";
+import { PLAY_STORE_URL } from "@/constants";
 import { CountryConfig } from "@/config/countries";
 
 interface CountryFooterProps {
@@ -56,7 +58,43 @@ export default function CountryFooter({ config }: CountryFooterProps) {
           </span>
         </span>
       </div>
-      <div style={{ display: "flex", gap: "1.5rem", flexWrap: "wrap" }}>
+      <div
+        style={{
+          display: "flex",
+          gap: "1.5rem",
+          flexWrap: "wrap",
+          alignItems: "center",
+        }}
+      >
+        <a
+          href={PLAY_STORE_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 6,
+            fontSize: "0.83rem",
+            color: "var(--accent-lt)",
+            textDecoration: "none",
+            padding: "4px 12px",
+            borderRadius: 100,
+            border: "1px solid rgba(201,138,84,0.28)",
+            background: "rgba(201,138,84,0.08)",
+            transition: "background 0.2s, border-color 0.2s",
+          }}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.background = "rgba(201,138,84,0.16)";
+            e.currentTarget.style.borderColor = "rgba(201,138,84,0.45)";
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.background = "rgba(201,138,84,0.08)";
+            e.currentTarget.style.borderColor = "rgba(201,138,84,0.28)";
+          }}
+        >
+          <FaGooglePlay size={12} />
+          Get it on Google Play
+        </a>
         {footerLinks.map((l) => (
           <a
             key={l.label}
