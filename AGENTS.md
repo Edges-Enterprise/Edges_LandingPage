@@ -160,6 +160,31 @@ narrower test that never writes to shared tables, or snapshot the full rows
 it nulled six customers' tokens.
 
 
+## Render mirror keep-alive (`edgesnetwork.k.vu`)
+
+- The mirror (Render service `srv-dc5e96ou01pc738emr5g`, branch
+  `edges-network`, free plan) is kept warm by an **UptimeRobot** HTTP monitor.
+  Render's free plan spins a web service down after 15 idle minutes; the monitor
+  checks every 5 minutes, so it never idles out.
+- Monitor `804854979`, friendly name `edgesnetwork.k.vu`, type HTTP, interval
+  `300`s, alert contact `edgesnetwork@gmail.com` (email, so downtime is
+  reported). API key: `$UPTIME_MONITOR_MAIN_API`, UptimeRobot v2 —
+  `POST https://api.uptimerobot.com/v2/getMonitors` with
+  `api_key=...&format=json`.
+- A GitHub Actions cron did this first and was **removed**: `schedule` is
+  best-effort on this repo (two runs in twenty hours against a `*/10` cron),
+  skipped slots are never retried, and the runs that did fire landed outside
+  the warm window and skipped the ping. Do not reintroduce it.
+- `scripts/keep-alive.mjs` stays on `edges-network` for manual warm-ups
+  (`node scripts/keep-alive.mjs --once`). Nothing schedules it.
+- **Free-hour budget:** both Render services are `free` in the same workspace,
+  which pools 750 instance hours per month. Keeping the mirror awake 24/7 burns
+  ~744 of them, leaving ~6 h for the production Render service
+  (`edges-landingpage.onrender.com`). Production is served by Vercel and that
+  service normally sleeps, so this is acceptable today — but if it ever has to
+  stay up, move it or the mirror to a paid plan first.
+
+
 ## Supabase
 
 - Project ref `jjyyfaxcwanrmiipzkoj` (web app uses the same project).
