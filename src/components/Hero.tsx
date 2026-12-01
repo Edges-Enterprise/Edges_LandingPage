@@ -71,76 +71,47 @@ const Hero: React.FC = () => {
           <DownloadFromPlayStore />
         </motion.div>
 
-        {/* How to Install Section */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.8 }}
-          className="mt-16"
-        >
-          <h2 className="text-3xl font-bold mb-4 text-[#D7A77F]">
-            How to Install Edges Network?
-          </h2>
-          <p className="text-gray-400 text-xs md:text-sm mb-8 max-w-2xl mx-auto">
-            This video shows how to install Edges Network on your{" "}
-            <strong className="text-[#D7A77F]">Android</strong> device. Follow
-            these simple steps to start saving money on data and airtime.
-          </p>
+          {/* The "How to Install Edges Network?" walkthrough is hidden now that
+              the app ships on Google Play. Un-comment this block to bring it back.
 
-          {/* Video/Image Placeholder */}
-          <div className="max-w-md mx-auto mb-8">
-            <div className="relative w-full flex justify-center">
-              {/* Phone Frame */}
-              <Image
-                src="/frame1.png"
-                alt="Phone Frame"
-                width={280}
-                height={360}
-                className="object-contain"
-              />
+          <motion.div
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8, delay: 0.8 }}
+            className="mt-16"
+          >
+            <h2 className="text-3xl font-bold mb-4 text-[#D7A77F]">
+              How to Install Edges Network?
+            </h2>
+            <p className="text-gray-400 text-xs md:text-sm mb-8 max-w-2xl mx-auto">
+              This video shows how to install Edges Network on your Android
+              device. Follow these simple steps to start saving money on data
+              and airtime.
+            </p>
 
-              {/* GIF inside frame */}
-              <div className="absolute inset-0 flex items-center justify-center">
+            <div className="max-w-md mx-auto mb-8">
+              <div className="relative w-full flex justify-center">
                 <Image
-                  src="/howtoinstall.gif"
-                  alt="How to Install GIF"
-                  width={240}
-                  height={470}
+                  src="/frame1.png"
+                  alt="Phone Frame"
+                  width={280}
+                  height={360}
                   className="object-contain"
                 />
+
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <Image
+                    src="/howtoinstall.gif"
+                    alt="How to Install GIF"
+                    width={240}
+                    height={470}
+                    className="object-contain"
+                  />
+                </div>
               </div>
             </div>
-          </div>
-
-          {/* Alternative Download Option */}
-          {/* <div className="bg-gray-50 p-6 rounded-lg max-w-md mx-auto">
-            <p className="text-gray-700 mb-4">
-              More comfortable with installing apps
-              <br />
-              from the Google Play Store?
-            </p>
-            <a
-              href="https://tinyurl.com/Edges-Network3"
-              className="text-blue-600 hover:text-blue-800 font-semibold transition-colors"
-            >
-              Download Edges Network from Google Play
-            </a>
-          </div> */}
-
-          {/* // installation guide */}
-          {/* <div className="bg-gray-50 p-6 rounded-lg max-w-md mx-auto">
-            <p className="text-gray-700 mb-4">
-              Need help with installation?
-              <br />
-              Check our step-by-step guide below.
-            </p>
-            <a
-              href="#installation-guide"
-              className="text-blue-600 hover:text-blue-800 font-semibold transition-colors"
-            >
-              View Installation Instructions
-            </a>
-          </div> */}
+          </motion.div>
+          */}
 
           {/* Security Note */}
           <div className="mt-8 text-sm text-gray-400 max-w-xl mx-auto">
@@ -150,7 +121,6 @@ const Hero: React.FC = () => {
             <strong className="text-[#D7A77F]">instant delivery</strong> across
             all networks.
           </div>
-        </motion.div>
       </div>
     </div>
   );
