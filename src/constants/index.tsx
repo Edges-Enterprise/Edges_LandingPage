@@ -47,6 +47,9 @@ export const socialLinks = [
   },
 ];
 
+export const PLAY_STORE_URL =
+  "https://play.google.com/store/apps/details?id=com.edgesnetwork.app";
+
 interface Feature {
   title: string;
   description: string;
@@ -288,7 +291,7 @@ By using our platform, you confirm that:
 
 3. Description of Services
 Edges Network provides users with a seamless way to purchase mobile data bundles via our app.
-• Services are currently accessible through a downloadable APK (Google Drive) and will be available on the Google Play Store.
+• Services are accessed through the Edges Network Android app, available on the Google Play Store.
 • All payments are processed securely by our payment partners.
 • A 10% processing fee applies to every deposit to cover operational and transaction costs.
 

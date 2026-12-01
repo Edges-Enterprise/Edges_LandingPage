@@ -1,5 +1,6 @@
 import Image from "next/image";
-import { socialLinks } from "@/constants";
+import { IoLogoGooglePlaystore } from "react-icons/io5";
+import { PLAY_STORE_URL, socialLinks } from "@/constants";
 import Link from "next/link";
 
 const Footer: React.FC = () => {
@@ -35,6 +36,15 @@ const Footer: React.FC = () => {
               <span className="hidden sm:inline">{social.name}</span>
             </a>
           ))}
+          <a
+            href={PLAY_STORE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center space-x-2 text-gray-400 hover:text-white transition-colors"
+          >
+            <IoLogoGooglePlaystore size={20} aria-hidden />
+            <span className="hidden sm:inline">Google Play</span>
+          </a>
         </div>
 
         <div className="flex justify-center space-x-6 text-xs text-gray-400 mb-6">
