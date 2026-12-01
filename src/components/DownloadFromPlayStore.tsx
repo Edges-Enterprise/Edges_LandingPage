@@ -10,7 +10,7 @@ export default function DownloadFromPlayStore() {
       className="inline-flex items-center gap-3 rounded-3xl bg-[#D7A77F] px-8 py-3 text-base font-semibold text-[#1a1208] transition-colors hover:bg-[#e3b994] active:scale-[0.99]"
     >
       <IoLogoGooglePlaystore size={22} aria-hidden />
-      Get it on Google Play
+      Download from Play Store
     </a>
   );
 }
