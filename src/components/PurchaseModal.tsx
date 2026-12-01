@@ -120,12 +120,14 @@ export const PurchaseModal = ({
                 }
                 maxLength={6}
                 disabled={!hasPin}
-                className="w-full bg-gray-800 text-white rounded-lg px-4 py-3 pr-24 focus:outline-none focus:ring-2 focus:ring-[#744925] disabled:opacity-50"
+                className={`w-full bg-gray-800 text-white rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-[#744925] disabled:opacity-50 ${
+                  hasPin ? "pr-11" : "pr-24"
+                }`}
               />
               {hasPin && (
                 <button
                   onClick={() => setShowPin(!showPin)}
-                  className="absolute right-12 top-1/2 -translate-y-1/2 p-2 hover:bg-gray-700 rounded-full transition-colors"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 p-2 hover:bg-gray-700 rounded-full transition-colors"
                 >
                   {showPin ? (
                     <IoEyeOff size={20} className="text-gray-400" />
