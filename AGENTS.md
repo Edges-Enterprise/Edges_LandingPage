@@ -160,29 +160,32 @@ narrower test that never writes to shared tables, or snapshot the full rows
 it nulled six customers' tokens.
 
 
-## Render mirror keep-alive (`edgesnetwork.k.vu`)
+## Render mirror (`edgesnetwork.k.vu`) — sleeps when idle, deliberately
 
 - The mirror (Render service `srv-dc5e96ou01pc738emr5g`, branch
-  `edges-network`, free plan) is kept warm by an **UptimeRobot** HTTP monitor.
-  Render's free plan spins a web service down after 15 idle minutes; the monitor
-  checks every 5 minutes, so it never idles out.
-- Monitor `804854979`, friendly name `edgesnetwork.k.vu`, type HTTP, interval
-  `300`s, alert contact `edgesnetwork@gmail.com` (email, so downtime is
-  reported). API key: `$UPTIME_MONITOR_MAIN_API`, UptimeRobot v2 —
-  `POST https://api.uptimerobot.com/v2/getMonitors` with
-  `api_key=...&format=json`.
-- A GitHub Actions cron did this first and was **removed**: `schedule` is
-  best-effort on this repo (two runs in twenty hours against a `*/10` cron),
-  skipped slots are never retried, and the runs that did fire landed outside
-  the warm window and skipped the ping. Do not reintroduce it.
-- `scripts/keep-alive.mjs` stays on `edges-network` for manual warm-ups
-  (`node scripts/keep-alive.mjs --once`). Nothing schedules it.
+  `edges-network`, free plan) is **not** kept warm by anything. Render spins a
+  free web service down after 15 idle minutes, so the first visitor after a
+  quiet spell waits out a cold start (~30-60 s; 28.9 s measured on the
+  production service). That is the intended trade, not an oversight — see the
+  hour budget below.
+- History, so nobody rebuilds what was already tried and removed:
+  - A GitHub Actions cron (`*/10` plus a 07:00-21:00 UTC gate) fired twice in
+    twenty hours and skipped the ping both times; `schedule` is best-effort and
+    a skipped slot is never retried. Removed 2026-11-30.
+  - An UptimeRobot HTTP monitor (5-minute checks) replaced it and was removed
+    the same day: checks that frequent keep the service running continuously,
+    which is exactly what the hour budget forbids.
 - **Free-hour budget:** both Render services are `free` in the same workspace,
-  which pools 750 instance hours per month. Keeping the mirror awake 24/7 burns
-  ~744 of them, leaving ~6 h for the production Render service
-  (`edges-landingpage.onrender.com`). Production is served by Vercel and that
-  service normally sleeps, so this is acceptable today — but if it ever has to
-  stay up, move it or the mirror to a paid plan first.
+  which pools 750 instance hours per month — roughly one always-on service.
+  Hours are charged for **running time**, not per request and not per cold
+  start, so any cadence under 15 minutes (a monitor, a browser tab, real
+  traffic) costs ~720-744 h/month. When the pool empties, Render suspends *all*
+  free services in the workspace until the first of the next month.
+- If the mirror ever needs to be warm, cheapest first: a windowed cron
+  (`*/5 7-20 * * *` via cron-job.org or a Cloudflare Worker cron, ~420 h/month),
+  `scripts/keep-alive.mjs` on an always-on box, or Render **Starter** on this
+  service ($7/mo, no spin-down, and it stops drawing on the free pool).
+  Bandwidth is the other ceiling: Hobby includes 5 GB/month.
 
 
 ## Supabase
