@@ -495,13 +495,15 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ message: "Already processed" });
       }
 
-      const { data: wallet, error: walletError } = await supabase
-        .from("wallet")
-        .select("balance")
-        .eq("user_email", profile.email)
-        .single();
+      const wallet = await resolveWallet(
+        supabase,
+        "wallet",
+        "user_email",
+        profile.email,
+        true,
+      );
 
-      if (walletError || !wallet) {
+      if (!wallet) {
         return NextResponse.json(
           { error: "Wallet not found" },
           { status: 404 },
@@ -519,10 +521,10 @@ export async function POST(req: NextRequest) {
       await supabase
         .from("wallet")
         .update({ balance: newBalance.toString() })
-        .eq("user_email", profile.email);
+        .eq("user_email", wallet.lookup);
 
       await supabase.from("transactions").insert({
-        user_email: profile.email,
+        user_email: wallet.lookup,
         type: "deposit",
         amount: finalNetAmount.toString(),
         status: "completed",
@@ -581,7 +583,7 @@ export async function POST(req: NextRequest) {
       }
 
       console.log("App 1 wallet funded:", {
-        user: profile.email,
+        user: wallet.lookup,
         final_net: finalNetAmount,
         new_balance: newBalance,
       });
