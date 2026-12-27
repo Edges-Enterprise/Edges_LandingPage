@@ -133,6 +133,62 @@ function calculateNetAmount(gross: number): number {
   return gross - calculateFees(gross);
 }
 
+/**
+ * `wallet` is keyed by the email text, and two writers disagree about it: the
+ * app creates the row from the auth email (lower-case), while this handler
+ * looked it up with profiles.email, which keeps the casing typed at signup. A
+ * mixed-case profile matched no row, so a transfer that had already settled at
+ * Xixapay was answered with 404 "Wallet not found" and never credited.
+ *
+ * Email-keyed wallets are matched on the lower-cased address first, then on the
+ * profile's own casing, and created when the account has neither. Rows keyed by
+ * user id are looked up as before.
+ */
+async function resolveWallet(
+  db: SupabaseClient,
+  table: string,
+  column: string,
+  value: string,
+  keyedByEmail: boolean,
+): Promise<{ lookup: string; balance: string } | null> {
+  const candidates = keyedByEmail
+    ? [value.toLowerCase(), value].filter(
+        (candidate, index, all) => all.indexOf(candidate) === index,
+      )
+    : [value];
+
+  for (const candidate of candidates) {
+    const { data, error } = await db
+      .from(table)
+      .select("balance")
+      .eq(column, candidate)
+      .maybeSingle();
+
+    if (error) {
+      console.error(`Wallet lookup failed for ${table}.${column}:`, candidate, error);
+      return null;
+    }
+
+    if (data) return { lookup: candidate, balance: data.balance };
+  }
+
+  if (!keyedByEmail) return null;
+
+  const canonical = value.toLowerCase();
+  const { data: created, error: createError } = await db
+    .from(table)
+    .insert({ [column]: canonical, balance: 0 })
+    .select("balance")
+    .single();
+
+  if (createError) {
+    console.error(`Wallet creation failed for ${table}.${column}:`, canonical, createError);
+    return null;
+  }
+
+  return { lookup: canonical, balance: created.balance };
+}
+
 async function processForSatelliteApp(
   app: AppConfig,
   payload: XixaPayPayload,
@@ -197,13 +253,15 @@ async function processForSatelliteApp(
       ? profile.email
       : virtualAccount.user_id;
 
-  const { data: wallet, error: walletError } = await db
-    .from(app.walletTable)
-    .select("id, balance")
-    .eq(app.walletUserColumn, walletLookupValue)
-    .single();
+  const wallet = await resolveWallet(
+    db,
+    app.walletTable,
+    app.walletUserColumn,
+    walletLookupValue,
+    app.walletUserColumn === "user_email",
+  );
 
-  if (walletError || !wallet) {
+  if (!wallet) {
     console.error(`[${app.name}] Wallet not found for:`, walletLookupValue);
     return NextResponse.json(
       { error: `[${app.name}] Wallet not found` },
@@ -233,7 +291,7 @@ async function processForSatelliteApp(
       balance: newBalance.toString(),
       updated_at: new Date().toISOString(),
     })
-    .eq(app.walletUserColumn, walletLookupValue);
+    .eq(app.walletUserColumn, wallet.lookup);
 
   if (updateError) {
     console.error(`[${app.name}] Failed to update wallet:`, updateError);

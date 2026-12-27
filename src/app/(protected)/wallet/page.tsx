@@ -28,20 +28,24 @@ export default async function WalletPage() {
     redirect("/sign-in");
   }
 
+  // wallet and transactions are keyed by the lower-cased auth email; the
+  // profile keeps the casing typed at signup.
+  const walletEmail = (profile.email ?? "").toLowerCase();
+
   // ============================================
   // 3. GET WALLET BALANCE
   // ============================================
   const { data: wallet } = await supabase
     .from("wallet")
     .select("balance")
-    .eq("user_email", profile.email)
+    .eq("user_email", walletEmail)
     .single();
 
   // Create wallet if doesn't exist
   if (!wallet) {
     await supabase
       .from("wallet")
-      .insert({ user_email: profile.email, balance: 0 });
+      .insert({ user_email: walletEmail, balance: 0 });
   }
 
   const balance = parseFloat(wallet?.balance || "0");
@@ -66,7 +70,7 @@ export default async function WalletPage() {
   const { data: transactionsData } = await supabase
     .from("transactions")
     .select("*")
-    .eq("user_email", profile.email)
+    .eq("user_email", walletEmail)
     .order("created_at", { ascending: false })
     .limit(5);
 
@@ -207,7 +211,7 @@ export default async function WalletPage() {
       initialTransactions={formattedTransactions}
       initialVirtualAccounts={virtualAccounts}
       hasPriorPurchase={hasPriorPurchase}
-      userEmail={profile.email}
+      userEmail={walletEmail}
       userName={profile.username}
     />
   );
