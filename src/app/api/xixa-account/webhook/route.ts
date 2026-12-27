@@ -133,6 +133,54 @@ function calculateNetAmount(gross: number): number {
   return gross - calculateFees(gross);
 }
 
+/**
+ * `public.wallet` is keyed by the email text, and two writers disagree about
+ * it: the app creates the row from the auth email (lower-case), while this
+ * handler used profiles.email, which keeps the casing typed at signup. A
+ * mixed-case profile matched no row, so a transfer that had already settled at
+ * Xixapay was answered with 404 "Wallet not found" and never credited.
+ *
+ * Try the lower-cased address first (the canonical key), then the profile's
+ * own casing, and create the row for accounts that have neither.
+ */
+async function resolveWalletForEmail(
+  db: SupabaseClient,
+  email: string,
+): Promise<{ user_email: string; balance: string } | null> {
+  const candidates = [email.toLowerCase(), email].filter(
+    (candidate, index, all) => all.indexOf(candidate) === index,
+  );
+
+  for (const candidate of candidates) {
+    const { data, error } = await db
+      .from("wallet")
+      .select("user_email, balance")
+      .eq("user_email", candidate)
+      .maybeSingle();
+
+    if (error) {
+      console.error("Wallet lookup failed for:", candidate, error);
+      return null;
+    }
+
+    if (data) return data;
+  }
+
+  const canonicalEmail = email.toLowerCase();
+  const { data: created, error: createError } = await db
+    .from("wallet")
+    .insert({ user_email: canonicalEmail, balance: 0 })
+    .select("user_email, balance")
+    .single();
+
+  if (createError) {
+    console.error("Wallet creation failed for:", canonicalEmail, createError);
+    return null;
+  }
+
+  return created;
+}
+
 // ==============================================================================
 // RESELLER STORE PROCESSOR
 // ==============================================================================
@@ -1154,13 +1202,9 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ message: "Already processed" });
       }
 
-      const { data: wallet, error: walletError } = await supabase
-        .from("wallet")
-        .select("balance")
-        .eq("user_email", profile.email)
-        .single();
+      const wallet = await resolveWalletForEmail(supabase, profile.email);
 
-      if (walletError || !wallet) {
+      if (!wallet) {
         return NextResponse.json(
           { error: "Wallet not found" },
           { status: 404 },
@@ -1175,13 +1219,21 @@ export async function POST(req: NextRequest) {
       const currentBalance = parseFloat(wallet.balance || "0");
       const newBalance = currentBalance + finalNetAmount;
 
-      await supabase
+      const { error: balanceError } = await supabase
         .from("wallet")
         .update({ balance: newBalance.toString() })
-        .eq("user_email", profile.email);
+        .eq("user_email", wallet.user_email);
+
+      if (balanceError) {
+        console.error("Failed to credit wallet:", wallet.user_email, balanceError);
+        return NextResponse.json(
+          { error: "Failed to credit wallet" },
+          { status: 500 },
+        );
+      }
 
       await supabase.from("transactions").insert({
-        user_email: profile.email,
+        user_email: wallet.user_email,
         type: "deposit",
         amount: finalNetAmount.toString(),
         status: "completed",

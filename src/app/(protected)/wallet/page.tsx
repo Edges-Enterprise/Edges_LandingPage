@@ -31,17 +31,22 @@ export default async function WalletPage() {
   // ============================================
   // 3. GET WALLET BALANCE
   // ============================================
+  // public.wallet is keyed by email text, and profiles.email keeps whatever
+  // casing the user typed at signup while wallet rows follow the lower-cased
+  // auth email. Reading it with profiles.email missed the wallet and created a
+  // second row, so a funded account showed ₦0 here.
+  const walletEmail = (user.email ?? "").toLowerCase();
   const { data: wallet } = await supabase
     .from("wallet")
     .select("balance")
-    .eq("user_email", profile.email)
+    .eq("user_email", walletEmail)
     .single();
 
   // Create wallet if doesn't exist
   if (!wallet) {
     await supabase
       .from("wallet")
-      .insert({ user_email: profile.email, balance: 0 });
+      .insert({ user_email: walletEmail, balance: 0 });
   }
 
   const balance = parseFloat(wallet?.balance || "0");
@@ -66,7 +71,7 @@ export default async function WalletPage() {
   const { data: transactionsData } = await supabase
     .from("transactions")
     .select("*")
-    .eq("user_email", profile.email)
+    .eq("user_email", walletEmail)
     .order("created_at", { ascending: false })
     .limit(5);
 
@@ -207,7 +212,7 @@ export default async function WalletPage() {
       initialTransactions={formattedTransactions}
       initialVirtualAccounts={virtualAccounts}
       hasPriorPurchase={hasPriorPurchase}
-      userEmail={profile.email}
+      userEmail={walletEmail}
       userName={profile.username}
     />
   );
