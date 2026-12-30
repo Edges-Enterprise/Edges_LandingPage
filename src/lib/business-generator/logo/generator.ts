@@ -106,6 +106,10 @@ function ringPiece([from, to]: [number, number], r: number): Piece {
 const BADGES = [
   "M180 62Q196 54 212 62L300 112Q318 122 318 142V166L310 176V218L318 228V250Q318 270 300 280L212 330Q196 338 180 330L92 280Q74 270 74 250V228L82 218V176L74 166V142Q74 122 92 112Z",
   "M135 72H258L310 124V140L300 150V240L310 250V268L258 320H135L82 268V250L92 240V150L82 140V124Z",
+  "M196 60A136 136 0 1 1 195.9 60Z", // circle
+  "M120 68H272Q324 68 324 120V272Q324 324 272 324H120Q68 324 68 272V120Q68 68 120 68Z", // rounded square
+  "M78 70H314V206Q314 292 196 346Q78 292 78 206Z", // shield
+  "M181 45Q196 30 211 45L347 181Q362 196 347 211L211 347Q196 362 181 347L45 211Q30 196 45 181Z", // diamond
 ];
 
 function canvas(size: number, draw: (c: CanvasRenderingContext2D) => void) {
@@ -130,9 +134,10 @@ export async function generateIconPng(
   const letter = initial.normalize("NFD").charAt(0);
 
   // ─── Seeded design ───
-  const style = (["fold", "blocks", "capsule", "negative"] as const)[pick(4)];
+  const style = (["fold", "blocks", "capsule", "negative", "inline", "rails", "duo"] as const)[pick(7)];
   const geometry = pick(3); // 0 round, 1 chamfered, 2 crisp
-  const badge = style === "negative" ? pick(2) : pick(3); // 2 = none
+  const none = BADGES.length;
+  const badge = pick(style === "negative" ? none : none + 1); // none = no badge
   const accent = pick(3); // 0 none, 1 dot, 2 diamond cut
   const weight = range(42, 54);
   const w = range(122, 158);
@@ -195,6 +200,13 @@ export async function generateIconPng(
         c.globalCompositeOperation = "source-over";
       }
       stroke(weight, style === "negative" ? "#000" : cols[(i + shift) % 3]);
+      // Grooved, twin-rail and two-tone strips
+      if (style === "inline" || style === "rails") {
+        c.globalCompositeOperation = "destination-out";
+        stroke(weight * (style === "inline" ? 0.18 : 0.4), "#000");
+        c.globalCompositeOperation = "source-over";
+      }
+      if (style === "duo") stroke(weight * 0.42, cols[(i + shift + 1) % 3]);
       if (style === "fold" && i) {
         const shade = c.createLinearGradient(start[0], start[1], start[0] + ux * 46, start[1] + uy * 46);
         shade.addColorStop(0, "rgba(0,0,0,0.45)");
@@ -231,7 +243,7 @@ export async function generateIconPng(
   });
 
   // Room for the badge around the letter
-  const fit = badge === 2 ? 1.05 : 0.74;
+  const fit = badge === none ? 1.05 : badge === 5 ? 0.66 : 0.74;
   const scaled = (c: CanvasRenderingContext2D, img: HTMLCanvasElement) => {
     const d = 392 * fit;
     c.drawImage(img, 196 - d / 2, 196 - d / 2, d, d);
@@ -280,7 +292,7 @@ export async function generateIconPng(
     };
     const whole = (img: HTMLCanvasElement) => c.drawImage(img, 0, 0, 392, 392);
 
-    if (badge < 2) {
+    if (badge < none) {
       const shape = new Path2D(BADGES[badge]);
       const base = canvas(size, (m) => {
         m.fillStyle = style === "negative" ? cols[shift] : plate;
@@ -313,14 +325,14 @@ export async function generateIconPng(
       c.restore();
       scaled(c, tint(mark, bg, "source-in"));
     } else {
-      extrude(mark, badge === 2 ? 13 : 9, (img) => scaled(c, img));
+      extrude(mark, badge === none ? 13 : 9, (img) => scaled(c, img));
       scaled(c, lip);
     }
 
     // Glossy bead with a soft glow: in the open side of the letter, or a corner
     const open = accent === 1 && style !== "negative" && "CGEFKL".includes(letter);
-    const x = open ? 196 + (w / 2 + 10) * fit : next() < 0.5 ? 66 : 326;
-    const y = open ? 196 : next() < 0.3 ? 326 : 66;
+    const x = open ? 196 + (w / 2 + 10) * fit : next() < 0.5 ? 50 : 342;
+    const y = open ? 196 : next() < 0.3 ? 342 : 50;
     const r = open ? weight * 0.36 * fit : range(14, 21);
     const beadHue = h + (next() < 0.5 ? 0 : spread);
     const bead = c.createRadialGradient(x - r * 0.35, y - r * 0.4, 1, x, y, r);
