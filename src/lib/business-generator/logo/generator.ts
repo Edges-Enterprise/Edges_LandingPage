@@ -253,41 +253,106 @@ export async function generateIconPng(
       c.shadowOffsetY = 10 * px;
     };
 
-    if (badge < 2) {
-      const shape = new Path2D(BADGES[badge]);
-      shadow(true);
-      c.fillStyle = style === "negative" ? cols[shift] : plate;
-      c.fill(shape);
-      shadow(false);
-      const sheen = c.createLinearGradient(80, 60, 310, 330);
-      sheen.addColorStop(0, "rgba(255,255,255,0.14)");
-      sheen.addColorStop(0.55, "rgba(255,255,255,0)");
-      sheen.addColorStop(1, "rgba(0,0,0,0.14)");
-      c.fillStyle = sheen;
-      c.fill(shape);
-    }
-
-    if (style === "negative") {
-      // Letter punched out of the badge in the background colour
-      const punched = canvas(size, (m) => {
-        m.drawImage(mark, 0, 0, 392, 392);
-        m.globalCompositeOperation = "source-in";
-        m.fillStyle = bg;
+    // Recolour a layer, keeping its shape
+    const tint = (img: HTMLCanvasElement, color: string, mode: GlobalCompositeOperation) =>
+      canvas(size, (m) => {
+        m.drawImage(img, 0, 0, 392, 392);
+        m.globalCompositeOperation = mode;
+        m.fillStyle = color;
         m.fillRect(0, 0, 392, 392);
       });
-      scaled(c, punched);
-    } else {
+    // Extruded side: darker copies stepped down and to the right, then the face
+    const extrude = (img: HTMLCanvasElement, depth: number, draw: (i: HTMLCanvasElement) => void) => {
+      const side = tint(img, "rgba(0,0,0,0.45)", "source-atop");
       shadow(true);
-      scaled(c, mark);
+      c.save();
+      c.translate(depth * 0.6, depth);
+      draw(side);
+      c.restore();
       shadow(false);
+      for (let d = depth; d > 0; d -= 0.5) {
+        c.save();
+        c.translate(d * 0.6, d);
+        draw(side);
+        c.restore();
+      }
+      draw(img);
+    };
+    const whole = (img: HTMLCanvasElement) => c.drawImage(img, 0, 0, 392, 392);
+
+    if (badge < 2) {
+      const shape = new Path2D(BADGES[badge]);
+      const base = canvas(size, (m) => {
+        m.fillStyle = style === "negative" ? cols[shift] : plate;
+        m.fill(shape);
+        const sheen = m.createLinearGradient(80, 60, 310, 330);
+        sheen.addColorStop(0, "rgba(255,255,255,0.2)");
+        sheen.addColorStop(0.55, "rgba(255,255,255,0)");
+        sheen.addColorStop(1, "rgba(0,0,0,0.14)");
+        m.fillStyle = sheen;
+        m.fill(shape);
+        m.strokeStyle = hsl(h, 85, 75, 0.55);
+        m.lineWidth = 2;
+        m.stroke(shape);
+      });
+      extrude(base, 11, whole);
     }
 
-    if (accent === 1 && style !== "negative") {
-      // Dot in the open side of the letter, or the corner if that side is solid
-      const open = "CGEFKL".includes(letter);
-      c.fillStyle = cols[(shift + 1) % 3];
+    // Bright top-left lip on the letter face
+    const lip = canvas(size, (m) => {
+      m.drawImage(tint(mark, "rgba(255,255,255,0.55)", "source-in"), 0, 0, 392, 392);
+      m.globalCompositeOperation = "destination-out";
+      m.drawImage(mark, 1.5, 2.5, 392, 392);
+    });
+
+    if (style === "negative") {
+      // Letter punched out of the badge, with its lower lip catching the light
+      c.save();
+      c.translate(0, 2);
+      scaled(c, tint(mark, "rgba(255,255,255,0.45)", "source-in"));
+      c.restore();
+      scaled(c, tint(mark, bg, "source-in"));
+    } else {
+      extrude(mark, badge === 2 ? 13 : 9, (img) => scaled(c, img));
+      scaled(c, lip);
+    }
+
+    // Glossy bead with a soft glow: in the open side of the letter, or a corner
+    const open = accent === 1 && style !== "negative" && "CGEFKL".includes(letter);
+    const x = open ? 196 + (w / 2 + 10) * fit : next() < 0.5 ? 66 : 326;
+    const y = open ? 196 : next() < 0.3 ? 326 : 66;
+    const r = open ? weight * 0.36 * fit : range(14, 21);
+    const beadHue = h + (next() < 0.5 ? 0 : spread);
+    const bead = c.createRadialGradient(x - r * 0.35, y - r * 0.4, 1, x, y, r);
+    bead.addColorStop(0, hsl(beadHue, 100, 92));
+    bead.addColorStop(0.45, hsl(beadHue, 85, 60));
+    bead.addColorStop(1, hsl(beadHue, 80, 28));
+    c.shadowColor = hsl(beadHue, 90, 60, 0.8);
+    c.shadowBlur = 18 * px;
+    c.fillStyle = bead;
+    c.beginPath();
+    c.arc(x, y, r, 0, Math.PI * 2);
+    c.fill();
+
+    // Sparkles and light dust around the edges
+    c.fillStyle = hsl(h, 90, tone === 1 ? 55 : 86);
+    const count = 5 + pick(5);
+    for (let i = 0; i < count; i++) {
+      const angle = ((i + range(0.1, 0.9)) / count) * Math.PI * 2;
+      const dist = range(150, 180);
+      const sx = 196 + Math.cos(angle) * dist;
+      const sy = 196 + Math.sin(angle) * dist;
+      if (Math.hypot(sx - x, sy - y) < r + 16) continue;
+      const q = i % 3 === 2 ? range(2, 3) : range(6, 11);
       c.beginPath();
-      c.arc(196 + (open ? (w / 2 + 8) * fit : 118), open ? 196 : 82, weight * 0.42 * fit, 0, Math.PI * 2);
+      if (i % 3 === 2) c.arc(sx, sy, q, 0, Math.PI * 2);
+      else {
+        c.moveTo(sx, sy - q);
+        c.quadraticCurveTo(sx, sy, sx + q, sy);
+        c.quadraticCurveTo(sx, sy, sx, sy + q);
+        c.quadraticCurveTo(sx, sy, sx - q, sy);
+        c.quadraticCurveTo(sx, sy, sx, sy - q);
+      }
       c.fill();
     }
   });
