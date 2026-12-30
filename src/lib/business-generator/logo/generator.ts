@@ -2,9 +2,9 @@
 
 /**
  * Premium monogram app icon, unique per store.
- * A letter is built from separate pieces; one "hero" piece sits on top and cuts
- * an even gap into the others. A seed (store slug) decides geometry, layout,
- * finish and colour harmony; brandColor decides the hue.
+ * Each letter is a set of heavy pieces. The seed (store slug) picks how they are
+ * built (folded ribbon, cut blocks, capsule, negative space), the corner geometry,
+ * proportions, badge and accent. brandColor sets the main hue.
  */
 interface GenerateIconOptions {
   size?: number;
@@ -36,71 +36,85 @@ const hsl = (h: number, s: number, l: number, a = 1) =>
   `hsla(${Math.round((h + 360) % 360)}, ${s}%, ${Math.round(l)}%, ${a})`;
 
 // Letter blueprints: x -125..125, y -125..125. Each entry is one piece.
-function blueprint(letter: string, j: number): string[] | undefined {
-  const pt = (deg: number) =>
-    `${(125 * Math.cos((deg * Math.PI) / 180)).toFixed(1)} ${(125 * Math.sin((deg * Math.PI) / 180)).toFixed(1)}`;
-  const arc = (from: number, to: number) => `M${pt(from)}A125 125 0 0 0 ${pt(to)}`;
-  const ring = [arc(325, 215 + j), arc(215 + j, 145 - j), arc(145 - j, 35)];
-  const o = [arc(270 + j * 3, 150 + j * 3), arc(150 + j * 3, 30 + j * 3), arc(30 + j * 3, -90 + j * 3)];
-  const stem = "M-80 -125V125";
-  const bowl = "M-80 -125H15A68 68 0 0 1 15 11H-80";
-  const map: Record<string, string[]> = {
-    A: ["M-105 125L0 -125", "M-55 40H55", "M0 -125L105 125"],
-    B: ["M-80 -125H10A62 62 0 0 1 10 -1H-80", stem, "M-80 0H25A62.5 62.5 0 0 1 25 125H-80"],
-    C: ring,
-    D: ["M-80 -125H-20C60 -125 100 -75 100 0", stem, "M100 0C100 75 60 125 -20 125H-80"],
-    E: ["M85 -125H-80V0", "M-80 0H55", "M-80 0V125H85"],
-    F: ["M85 -125H-80V0", "M-80 0H55", "M-80 0V125"],
-    G: [ring[0], ring[1], `${arc(145 - j, 0)}H15`],
-    H: [stem, "M-80 0H80", "M80 -125V125"],
-    I: ["M-90 -125H90", "M0 -125V125", "M-90 125H90"],
-    J: ["M-45 -125H70", "M70 -125V50", "M70 50C70 150 -75 150 -75 50"],
-    K: ["M80 -125L-80 25", stem, "M-20 -30L90 125"],
-    L: ["M-70 -125V20", "M-70 20V125H85"],
-    M: ["M-110 125V-125", "M-110 -125L0 30L110 -125", "M110 -125V125"],
-    N: ["M-85 125V-125", "M-85 -125L85 125", "M85 125V-125"],
-    O: o,
-    P: [bowl, stem],
-    Q: [...o, "M35 45L125 135"],
-    R: [bowl, stem, "M0 11L85 125"],
-    S: [
-      "M90 -82C60 -138 -90 -140 -90 -65",
-      "M-90 -65C-90 -5 90 5 90 65",
-      "M90 65C90 140 -60 138 -90 82",
-    ],
-    T: ["M-100 -125H0", "M0 -125V125", "M0 -125H100"],
-    U: ["M-85 -125V40", "M-85 40C-85 153 85 153 85 40", "M85 40V-125"],
-    V: ["M-105 -125L0 125", "M0 125L105 -125"],
-    W: ["M-125 -125L-65 125", "M-65 125L0 -50L65 125", "M65 125L125 -125"],
-    X: ["M-90 -125L90 125", "M90 -125L-90 125"],
-    Y: ["M-95 -125L0 0", "M0 0V125", "M95 -125L0 0"],
-    Z: ["M-85 -125H85", "M85 -125L-85 125", "M-85 125H85"],
+// Letter skeletons on a 0..1 box. Each string is one piece.
+const LETTERS: Record<string, string[]> = {
+ A:['0,1 0,0 .5,0','.5,0 1,0 1,1','0,.55 1,.55'], B:['0,0 0,1','0,0 .85,0 .85,.5 0,.5','0,.5 1,.5 1,1 0,1'],
+ C:['1,0 0,0 0,.3','0,.3 0,.7','0,.7 0,1 1,1'], D:['0,0 0,1','0,0 1,0 1,.5','1,.5 1,1 0,1'],
+ E:['1,0 0,0 0,.5','0,.5 .8,.5','0,.5 0,1 1,1'], F:['1,0 0,0 0,.5','0,.5 .8,.5','0,.5 0,1'],
+ G:['1,0 0,0 0,.5','0,.5 0,1 1,1','1,1 1,.55 .5,.55'], H:['0,0 0,1','0,.5 1,.5','1,0 1,1'],
+ I:['0,0 1,0','.5,0 .5,1','0,1 1,1'], J:['.3,0 1,0','1,0 1,1 0,1','0,1 0,.7'],
+ K:['0,0 0,1','1,0 0,.55','.35,.35 1,1'], L:['0,0 0,.6','0,.6 0,1 1,1'],
+ M:['0,1 0,0','0,0 .5,.5 1,0','1,0 1,1'], N:['0,1 0,0','0,0 1,1','1,1 1,0'],
+ O:['.5,0 0,0 0,.6','0,.6 0,1 1,1 1,.4','1,.4 1,0 .5,0'], P:['0,1 0,0','0,0 1,0 1,.55 0,.55'],
+ Q:['.5,0 0,0 0,1 .6,1','.6,1 1,1 1,0 .5,0','.55,.65 1.05,1.1'], R:['0,1 0,0','0,0 1,0 1,.5 0,.5','.45,.5 1,1'],
+ S:['1,0 0,0 0,.3','0,.3 0,.5 1,.5 1,.7','1,.7 1,1 0,1'], T:['0,0 1,0','.5,0 .5,1'],
+ U:['0,0 0,.6','0,.6 0,1 1,1 1,.6','1,.6 1,0'], V:['0,0 .5,1','.5,1 1,0'],
+ W:['0,0 .15,1','.15,1 .5,.45 .85,1','.85,1 1,0'], X:['0,0 1,1','1,0 0,1'],
+ Y:['0,0 .5,.5','1,0 .5,.5','.5,.5 .5,1'], Z:['0,0 1,0','1,0 0,1','0,1 1,1'],
+};
+
+// True circular pieces for ring letters (degrees, clockwise from 3 o'clock)
+const RING: Record<string, [number, number][]> = {
+  C: [[322, 215], [215, 145], [145, 38]],
+  O: [[270, 150], [150, 30], [30, -90]],
+};
+
+type Pt = [number, number];
+interface Piece { path: Path2D; start: Pt; next: Pt }
+
+// Turn a skeleton string into a path with the chosen corner treatment
+function piece(spec: string, w: number, ht: number, radius: number, curve: boolean, waist: number, top: number): Piece {
+  const p = spec.split(" ").map((s) => {
+    const [x, y] = s.split(",").map(Number);
+    // Seeded proportions: where the middle sits, and how wide the upper half is
+    const narrow = y <= 0.5 && x > 0.5 ? top : 1;
+    return [(x * narrow - 0.5) * w, ((y === 0.5 ? waist : y) - 0.5) * ht] as Pt;
+  });
+  const length = (a: Pt, b: Pt) => Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+  const toward = (a: Pt, b: Pt, d: number): Pt => {
+    const t = d / length(a, b);
+    return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
   };
-  return map[letter];
+  const path = new Path2D();
+  path.moveTo(...p[0]);
+  for (let i = 1; i < p.length - 1; i++) {
+    // Same radius on both sides, so corners stay symmetrical
+    const d = Math.min(
+      radius,
+      length(p[i], p[i - 1]) / (i === 1 ? 1 : 2),
+      length(p[i], p[i + 1]) / (i === p.length - 2 ? 1 : 2),
+    );
+    const a = toward(p[i], p[i - 1], d);
+    const b = toward(p[i], p[i + 1], d);
+    path.lineTo(...a);
+    if (curve) path.quadraticCurveTo(...p[i], ...b);
+    else path.lineTo(...b);
+  }
+  path.lineTo(...p[p.length - 1]);
+  return { path, start: p[0], next: p[1] };
 }
 
-function layer(size: number, draw: (c: CanvasRenderingContext2D) => void) {
+function ringPiece([from, to]: [number, number], r: number): Piece {
+  const rad = (d: number) => (d * Math.PI) / 180;
+  const start: Pt = [r * Math.cos(rad(from)), r * Math.sin(rad(from))];
+  const path = new Path2D();
+  path.arc(0, 0, r, rad(from), rad(to), true);
+  return { path, start, next: [start[0] + Math.sin(rad(from)), start[1] - Math.cos(rad(from))] };
+}
+
+// Notched badges, taken from the reference designs (392 unit artboard)
+const BADGES = [
+  "M180 62Q196 54 212 62L300 112Q318 122 318 142V166L310 176V218L318 228V250Q318 270 300 280L212 330Q196 338 180 330L92 280Q74 270 74 250V228L82 218V176L74 166V142Q74 122 92 112Z",
+  "M135 72H258L310 124V140L300 150V240L310 250V268L258 320H135L82 268V250L92 240V150L82 140V124Z",
+];
+
+function canvas(size: number, draw: (c: CanvasRenderingContext2D) => void) {
   const el = document.createElement("canvas");
   el.width = el.height = size;
   const c = el.getContext("2d")!;
-  c.scale(size / 1000, size / 1000);
+  c.scale(size / 392, size / 392);
   draw(c);
   return el;
-}
-
-function plate(shape: number, r: number) {
-  const p = new Path2D();
-  if (shape === 0) p.roundRect(500 - r, 500 - r, r * 2, r * 2, r * 0.36);
-  else if (shape === 1) p.arc(500, 500, r * 1.06, 0, Math.PI * 2);
-  else {
-    const n = shape === 2 ? 6 : 8;
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2 + (n === 8 ? Math.PI / 8 : -Math.PI / 2);
-      p.lineTo(500 + Math.cos(a) * r * 1.12, 500 + Math.sin(a) * r * 1.12);
-    }
-    p.closePath();
-  }
-  return p;
 }
 
 export async function generateIconPng(
@@ -109,253 +123,172 @@ export async function generateIconPng(
   options: GenerateIconOptions = {},
 ): Promise<Blob> {
   const size = options.size ?? 1024;
-  const k = size / 1000;
   const next = rng(options.seed || storeName.trim().toLowerCase());
   const range = (a: number, b: number) => a + next() * (b - a);
   const pick = (n: number) => Math.floor(next() * n);
-
   const initial = storeName.trim().charAt(0).toUpperCase();
   const letter = initial.normalize("NFD").charAt(0);
 
-  // ─── Seeded design decisions ───
-  const layout = ["tile", "badge", "open", "emblem"][pick(4)];
-  const finish = ["depth", "ribbon", "swiss"][pick(3)];
-  const shape = pick(4);
-  const dark = next() < 0.5;
-  // How the letter itself is built: this changes its shape, not just its colour
-  const build = ["capsule", "inline", "outline", "stripes", "stencil", "dots", "mosaic", "nib", "serif"][pick(9)];
-  const slant = [0, 0, -0.18, 0.12][pick(4)];
-  const width = build === "nib" ? range(20, 28) : ["inline", "outline", "stripes"].includes(build) ? range(62, 74) : range(42, 70);
-  const gap = range(12, 22);
-  const stretch = range(0.82, 1.12);
-  const jitter = range(-12, 12);
-  const scale = layout === "open" ? range(1.55, 1.75) : range(1.2, 1.35);
+  // ─── Seeded design ───
+  const style = (["fold", "blocks", "capsule", "negative"] as const)[pick(4)];
+  const geometry = pick(3); // 0 round, 1 chamfered, 2 crisp
+  const badge = style === "negative" ? pick(2) : pick(3); // 2 = none
+  const accent = pick(3); // 0 none, 1 dot, 2 diamond cut
+  const weight = range(42, 54);
+  const w = range(122, 158);
+  const ht = range(184, 204);
+  const radius = [range(60, 90), range(32, 48), range(6, 16)][geometry];
+  const gap = range(8, 13);
+  const waist = range(0.42, 0.58);
+  const top = "BEFKPRS".includes(letter) ? range(0.8, 1) : 1;
+  const slant = [0, 0, -0.14][pick(3)];
 
-  // ─── Colour harmony from the brand hue ───
+  // ─── Colours from the brand hue ───
   const h = hue(brandColor);
-  const spread = [28, 150, 180, 210, 330][pick(5)] + range(-10, 10);
-  const bg = dark ? hsl(h, 38, range(7, 13)) : hsl(h, 30, range(92, 96));
-  const card = dark ? hsl(h, 30, 18) : hsl(h, 45, 99);
-  const L = dark ? 62 : 40;
-  const emblem = layout === "emblem";
-  const colors = [hsl(h, 72, L), hsl(h + spread, 80, L + 6), dark ? hsl(h - 28, 65, 74) : hsl(h, 35, 14)];
-  const solid = hsl(h, 70, 46);
-  const under = emblem ? solid : layout === "open" ? bg : card;
-
-  const pieces = blueprint(letter, jitter);
-  // The hero must not break the letter: any piece of a ring letter, else piece 1
-  const hero = letter === "Q" ? 3 : letter === "J" ? 2 : "COGU".includes(letter) ? pick(3) : 1;
+  const tone = pick(3); // 0 ink, 1 cream, 2 deep brand
+  const bg = [hsl(h, 32, 8), hsl(h, 28, 94), hsl(h, 70, 16)][tone];
+  const plate = [hsl(h, 28, 17), hsl(h, 30, 87), hsl(h, 60, 23)][tone];
+  const spread = [35, 140, 180, 220, 325][pick(5)] + range(-12, 12);
+  const light = tone === 1 ? 40 : 60;
+  const cols = [hsl(h, 82, light), hsl(h + spread, 84, light + 3), tone === 1 ? hsl(h, 25, 13) : hsl(h + spread / 2, 75, 68)];
   const shift = pick(3);
 
-  // ─── The letter, on its own transparent layer ───
-  const place = (c: CanvasRenderingContext2D) => {
-    c.translate(500, 500);
-    c.transform(scale * stretch, 0, slant * scale, scale, 0, 0);
-  };
-  const ink = (i: number) => (emblem ? "#fff" : colors[(i + shift) % 3]);
+  const table = LETTERS[letter];
+  const ring = geometry === 0 ? RING[letter] : undefined;
+  const pieces: Piece[] = ring
+    ? ring.map((a) => ringPiece(a, ht / 2))
+    : (table ?? []).map((t) => piece(t, w, ht, radius, geometry === 0, waist, top));
+  // The piece that sits on top: the stem, where a letter has one
+  const hero = "BDKPR".includes(letter) ? 0 : letter === "Q" ? 2 : 1;
 
-  // One piece, drawn in the chosen construction on its own layer
-  const piece = (path: Path2D, i: number) =>
-    layer(size, (c) => {
-      place(c);
-      c.strokeStyle = ink(i);
-      c.lineJoin = "round";
-      c.lineCap = i === hero || build === "dots" ? "round" : "butt";
-      const stroke = (w: number, mode: GlobalCompositeOperation = "source-over") => {
-        c.globalCompositeOperation = mode;
-        c.lineWidth = w;
-        c.stroke(path);
-      };
-      if (build === "dots") {
-        c.setLineDash([0, width * 0.92]);
-        stroke(width * 0.82);
-      } else if (build === "stencil") {
-        c.lineCap = "butt";
-        c.setLineDash([width * 1.5, gap]);
-        stroke(width);
-      } else if (build === "nib") {
-        // Broad-nib calligraphy: thick and thin strokes
-        for (let d = -28; d <= 28; d += 2) {
-          c.save();
-          c.translate(d * 0.8, -d * 0.6);
-          stroke(width);
-          c.restore();
-        }
-      } else {
-        stroke(width);
-        if (build === "inline") stroke(width * 0.22, "destination-out");
-        if (build === "outline") stroke(width - 22, "destination-out");
-        if (build === "stripes") {
-          stroke(width * 0.66, "destination-out");
-          stroke(width * 0.26);
-        }
-      }
-    });
-
-  let mark = layer(size, (c) => {
-    if (!pieces || build === "serif") {
-      place(c);
-      const fill = c.createLinearGradient(0, -140, 0, 140);
-      fill.addColorStop(0.5, ink(0));
-      fill.addColorStop(0.5, ink(1));
-      c.fillStyle = fill;
-      c.font = `${next() < 0.5 ? "italic " : ""}bold 330px Georgia, "Times New Roman", serif`;
+  // ─── Letter layer (transparent) ───
+  const mark = canvas(size, (c) => {
+    c.translate(196, 196);
+    c.transform(1, 0, slant, 1, 0, 0);
+    c.lineJoin = geometry === 0 ? "round" : "miter";
+    if (!pieces.length) {
+      c.fillStyle = cols[0];
+      c.font = `bold 230px Georgia, serif`;
       c.textAlign = "center";
       c.textBaseline = "middle";
-      c.fillText(initial, 0, 14);
+      c.fillText(initial, 0, 10);
       return;
     }
-    const order = pieces.map((_, i) => i).filter((i) => i !== hero).concat(hero);
+    const order = pieces.map((_, i) => i);
+    order.push(...order.splice(hero, 1));
     for (const i of order) {
-      const path = new Path2D(pieces[i]);
-      if (i === hero) {
-        // Concentric cut around the hero piece
-        c.save();
-        place(c);
-        c.globalCompositeOperation = "destination-out";
-        c.lineWidth = width + gap * 2;
-        c.lineCap = c.lineJoin = "round";
+      const { path, start, next: to } = pieces[i];
+      const len = Math.hypot(to[0] - start[0], to[1] - start[1]) || 1;
+      const ux = (to[0] - start[0]) / len;
+      const uy = (to[1] - start[1]) / len;
+      const stroke = (width: number, color: string | CanvasGradient) => {
+        c.lineWidth = width;
+        c.strokeStyle = color;
         c.stroke(path);
-        c.restore();
+      };
+      // A top stem ends flush with the arms that join it
+      c.lineCap = i === hero && "BDKPR".includes(letter) ? "square" : "butt";
+      if (style === "capsule" && i === hero) {
+        c.lineCap = "round";
+        c.globalCompositeOperation = "destination-out";
+        stroke(weight + gap * 2, "#000");
+        c.globalCompositeOperation = "source-over";
       }
-      if (finish === "ribbon") {
-        c.shadowColor = "rgba(0,0,0,0.4)";
-        c.shadowBlur = 22 * k;
+      stroke(weight, style === "negative" ? "#000" : cols[(i + shift) % 3]);
+      if (style === "fold" && i) {
+        const shade = c.createLinearGradient(start[0], start[1], start[0] + ux * 46, start[1] + uy * 46);
+        shade.addColorStop(0, "rgba(0,0,0,0.45)");
+        shade.addColorStop(1, "rgba(0,0,0,0)");
+        stroke(weight, shade);
       }
-      c.drawImage(piece(path, i), 0, 0, 1000, 1000);
+      if (style === "blocks" && i && i !== hero) {
+        // Angled cut between neighbouring blocks
+        const dx = (-uy + ux) * weight * 0.6;
+        const dy = (ux + uy) * weight * 0.6;
+        c.globalCompositeOperation = "destination-out";
+        c.lineWidth = gap;
+        c.strokeStyle = "#000";
+        c.beginPath();
+        c.moveTo(start[0] - dx, start[1] - dy);
+        c.lineTo(start[0] + dx, start[1] + dy);
+        c.stroke();
+        c.globalCompositeOperation = "source-over";
+      }
+    }
+    if (accent === 2 && style === "blocks" && table) {
+      const { start, next: to } = pieces[hero];
+      const x = (start[0] + to[0]) / 2;
+      const y = (start[1] + to[1]) / 2;
+      const d = weight * 0.26;
+      c.globalCompositeOperation = "destination-out";
+      c.beginPath();
+      c.moveTo(x, y - d);
+      c.lineTo(x + d, y);
+      c.lineTo(x, y + d);
+      c.lineTo(x - d, y);
+      c.fill();
     }
   });
 
-  // Mosaic: rebuild the letter from small tiles, circles or diamonds
-  if (build === "mosaic") {
-    const n = 34;
-    const cell = 1000 / n;
-    const small = document.createElement("canvas");
-    small.width = small.height = n;
-    const sc = small.getContext("2d")!;
-    sc.drawImage(mark, 0, 0, n, n);
-    const data = sc.getImageData(0, 0, n, n).data;
-    const tile = pick(3);
-    mark = layer(size, (c) => {
-      for (let i = 0; i < n * n; i++) {
-        const [r, g, b, alpha] = data.slice(i * 4, i * 4 + 4);
-        if (alpha < 110) continue;
-        const x = ((i % n) + 0.5) * cell;
-        const y = (Math.floor(i / n) + 0.5) * cell;
-        const h2 = cell * 0.44;
-        c.fillStyle = `rgb(${r},${g},${b})`;
-        c.beginPath();
-        if (tile === 0) c.roundRect(x - h2, y - h2, h2 * 2, h2 * 2, 6);
-        else if (tile === 1) c.arc(x, y, h2, 0, Math.PI * 2);
-        else {
-          c.moveTo(x, y - cell * 0.58);
-          c.lineTo(x + cell * 0.58, y);
-          c.lineTo(x, y + cell * 0.58);
-          c.lineTo(x - cell * 0.58, y);
-        }
-        c.fill();
-      }
-    });
-  }
+  // Room for the badge around the letter
+  const fit = badge === 2 ? 1.05 : 0.74;
+  const scaled = (c: CanvasRenderingContext2D, img: HTMLCanvasElement) => {
+    const d = 392 * fit;
+    c.drawImage(img, 196 - d / 2, 196 - d / 2, d, d);
+  };
 
-  const silhouette = (color: string) =>
-    layer(size, (c) => {
-      c.drawImage(mark, 0, 0, 1000, 1000);
-      c.globalCompositeOperation = "source-in";
-      c.fillStyle = color;
-      c.fillRect(0, 0, 1000, 1000);
-    });
-
-  const icon = layer(size, (c) => {
-    // Background with a soft light from the top left
+  const icon = canvas(size, (c) => {
     c.fillStyle = bg;
-    c.fillRect(0, 0, 1000, 1000);
-    const light = c.createRadialGradient(280, 200, 0, 280, 200, 900);
-    light.addColorStop(0, hsl(h, 80, dark ? 45 : 80, 0.35));
-    light.addColorStop(1, hsl(h, 80, 50, 0));
-    c.fillStyle = light;
-    c.fillRect(0, 0, 1000, 1000);
+    c.fillRect(0, 0, 392, 392);
+    const glow = c.createRadialGradient(110, 80, 0, 110, 80, 370);
+    glow.addColorStop(0, hsl(h, 80, 60, 0.2));
+    glow.addColorStop(1, hsl(h, 80, 60, 0));
+    c.fillStyle = glow;
+    c.fillRect(0, 0, 392, 392);
 
-    if (layout !== "open") {
-      const p = plate(shape, emblem ? 345 : 335);
-      c.save();
-      c.shadowColor = "rgba(0,0,0,0.35)";
-      c.shadowBlur = 55 * k;
-      c.shadowOffsetY = 24 * k;
-      c.fillStyle = under;
-      c.fill(p);
-      c.restore();
-      const sheen = c.createLinearGradient(200, 150, 800, 850);
-      sheen.addColorStop(0, "rgba(255,255,255,0.18)");
-      sheen.addColorStop(0.5, "rgba(255,255,255,0)");
-      sheen.addColorStop(1, "rgba(0,0,0,0.1)");
+    const px = size / 392;
+    const shadow = (on: boolean) => {
+      c.shadowColor = on ? "rgba(0,0,0,0.3)" : "transparent";
+      c.shadowBlur = 20 * px;
+      c.shadowOffsetY = 10 * px;
+    };
+
+    if (badge < 2) {
+      const shape = new Path2D(BADGES[badge]);
+      shadow(true);
+      c.fillStyle = style === "negative" ? cols[shift] : plate;
+      c.fill(shape);
+      shadow(false);
+      const sheen = c.createLinearGradient(80, 60, 310, 330);
+      sheen.addColorStop(0, "rgba(255,255,255,0.14)");
+      sheen.addColorStop(0.55, "rgba(255,255,255,0)");
+      sheen.addColorStop(1, "rgba(0,0,0,0.14)");
       c.fillStyle = sheen;
-      c.fill(p);
-      c.strokeStyle = hsl(h, 65, 70, 0.55);
-      c.lineWidth = 6;
-      c.stroke(p);
+      c.fill(shape);
     }
 
-    // Extrusion
-    if (finish === "depth") {
-      const side = silhouette(hsl(h, 55, dark || emblem ? 16 : 22));
-      for (let d = 18; d > 0; d--) c.drawImage(side, d * 0.7, d, 1000, 1000);
-    }
-
-    // Face with drop shadow
-    c.save();
-    if (finish !== "swiss") {
-      c.shadowColor = "rgba(0,0,0,0.3)";
-      c.shadowBlur = 26 * k;
-      c.shadowOffsetY = 14 * k;
-    }
-    c.drawImage(mark, 0, 0, 1000, 1000);
-    c.restore();
-
-    // Bevel highlight and gloss, limited to the letter
-    if (finish !== "swiss") {
-      const bevel = layer(size, (b) => {
-        b.drawImage(silhouette("rgba(255,255,255,0.5)"), 0, 0, 1000, 1000);
-        b.globalCompositeOperation = "destination-out";
-        b.drawImage(mark, 3, 5, 1000, 1000);
+    if (style === "negative") {
+      // Letter punched out of the badge in the background colour
+      const punched = canvas(size, (m) => {
+        m.drawImage(mark, 0, 0, 392, 392);
+        m.globalCompositeOperation = "source-in";
+        m.fillStyle = bg;
+        m.fillRect(0, 0, 392, 392);
       });
-      c.drawImage(bevel, 0, 0, 1000, 1000);
-      const gloss = layer(size, (g) => {
-        const grad = g.createLinearGradient(300, 250, 700, 750);
-        grad.addColorStop(0, "rgba(255,255,255,0.28)");
-        grad.addColorStop(0.55, "rgba(255,255,255,0)");
-        grad.addColorStop(1, "rgba(0,0,0,0.18)");
-        g.fillStyle = grad;
-        g.fillRect(0, 0, 1000, 1000);
-        g.globalCompositeOperation = "destination-in";
-        g.drawImage(mark, 0, 0, 1000, 1000);
-      });
-      c.drawImage(gloss, 0, 0, 1000, 1000);
+      scaled(c, punched);
+    } else {
+      shadow(true);
+      scaled(c, mark);
+      shadow(false);
     }
 
-    // Accent orb in a free corner
-    const a = (-Math.PI / 4) + pick(4) * (Math.PI / 2) + range(-0.15, 0.15);
-    const x = 500 + Math.cos(a) * 315;
-    const y = 500 + Math.sin(a) * 315;
-    const r = range(22, 36);
-    const orb = c.createRadialGradient(x - r * 0.35, y - r * 0.4, 1, x, y, r);
-    orb.addColorStop(0, hsl(h + spread, 90, 86));
-    orb.addColorStop(1, hsl(h + spread, 75, 45));
-    c.save();
-    c.shadowColor = hsl(h + spread, 90, 55, 0.7);
-    c.shadowBlur = 30 * k;
-    c.fillStyle = orb;
-    c.beginPath();
-    c.arc(x, y, r, 0, Math.PI * 2);
-    c.fill();
-    c.restore();
-
-    // Sparkles near the edges
-    const sparkles = 2 + pick(5);
-    for (let i = 0; i < sparkles; i++) {
-      const t = range(0, Math.PI * 2);
-      const d = range(390, 460);
-      drawSparkle(c, 500 + Math.cos(t) * d, 500 + Math.sin(t) * d, range(7, 15), hsl(h, 90, dark ? 82 : 55));
+    if (accent === 1 && style !== "negative") {
+      // Dot in the open side of the letter, or the corner if that side is solid
+      const open = "CGEFKL".includes(letter);
+      c.fillStyle = cols[(shift + 1) % 3];
+      c.beginPath();
+      c.arc(196 + (open ? (w / 2 + 8) * fit : 118), open ? 196 : 82, weight * 0.42 * fit, 0, Math.PI * 2);
+      c.fill();
     }
   });
 
@@ -365,17 +298,6 @@ export async function generateIconPng(
       else reject(new Error("Failed to generate icon"));
     }, "image/png");
   });
-}
-
-function drawSparkle(c: CanvasRenderingContext2D, x: number, y: number, r: number, color: string) {
-  c.fillStyle = color;
-  c.beginPath();
-  c.moveTo(x, y - r * 1.8);
-  c.quadraticCurveTo(x, y, x + r * 1.8, y);
-  c.quadraticCurveTo(x, y, x, y + r * 1.8);
-  c.quadraticCurveTo(x, y, x - r * 1.8, y);
-  c.quadraticCurveTo(x, y, x, y - r * 1.8);
-  c.fill();
 }
 
 /**
