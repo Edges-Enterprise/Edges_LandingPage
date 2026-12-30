@@ -147,9 +147,7 @@ export default function StoreConfigStep({
         const blob = await generateIconPng(
           formData.storeName,
           formData.brandColor,
-          {
-            size: 192,
-          },
+          { size: 192, seed: formData.storeSlug },
         );
 
         if (cancelled) return;
@@ -181,7 +179,7 @@ export default function StoreConfigStep({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [formData.storeName, formData.brandColor, isCustomLogo]);
+  }, [formData.storeName, formData.brandColor, isCustomLogo, formData.storeSlug]);
 
   // Revoke any outstanding preview blob URL when the component unmounts.
   useEffect(() => {
@@ -408,7 +406,7 @@ export default function StoreConfigStep({
           const blob = await generateIconPng(
             formData.storeName,
             formData.brandColor,
-            { size: 512 },
+            { size: 512, seed: formData.storeSlug },
           );
           // 🔍 DEBUG — remove once we've confirmed the actual size
           console.log(
