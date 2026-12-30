@@ -122,9 +122,12 @@ export async function generateIconPng(
   const finish = ["depth", "ribbon", "swiss"][pick(3)];
   const shape = pick(4);
   const dark = next() < 0.5;
-  const width = range(48, 66);
+  // How the letter itself is built: this changes its shape, not just its colour
+  const build = ["capsule", "inline", "outline", "stripes", "stencil", "dots", "mosaic", "nib", "serif"][pick(9)];
+  const slant = [0, 0, -0.18, 0.12][pick(4)];
+  const width = build === "nib" ? range(20, 28) : ["inline", "outline", "stripes"].includes(build) ? range(62, 74) : range(42, 70);
   const gap = range(12, 22);
-  const stretch = range(0.9, 1.08);
+  const stretch = range(0.82, 1.12);
   const jitter = range(-12, 12);
   const scale = layout === "open" ? range(1.55, 1.75) : range(1.2, 1.35);
 
@@ -145,39 +148,115 @@ export async function generateIconPng(
   const shift = pick(3);
 
   // ─── The letter, on its own transparent layer ───
-  const mark = layer(size, (c) => {
+  const place = (c: CanvasRenderingContext2D) => {
     c.translate(500, 500);
-    c.scale(scale * stretch, scale);
-    if (!pieces) {
-      c.fillStyle = emblem ? "#fff" : colors[0];
-      c.font = `bold 270px Georgia, "Times New Roman", serif`;
+    c.transform(scale * stretch, 0, slant * scale, scale, 0, 0);
+  };
+  const ink = (i: number) => (emblem ? "#fff" : colors[(i + shift) % 3]);
+
+  // One piece, drawn in the chosen construction on its own layer
+  const piece = (path: Path2D, i: number) =>
+    layer(size, (c) => {
+      place(c);
+      c.strokeStyle = ink(i);
+      c.lineJoin = "round";
+      c.lineCap = i === hero || build === "dots" ? "round" : "butt";
+      const stroke = (w: number, mode: GlobalCompositeOperation = "source-over") => {
+        c.globalCompositeOperation = mode;
+        c.lineWidth = w;
+        c.stroke(path);
+      };
+      if (build === "dots") {
+        c.setLineDash([0, width * 0.92]);
+        stroke(width * 0.82);
+      } else if (build === "stencil") {
+        c.lineCap = "butt";
+        c.setLineDash([width * 1.5, gap]);
+        stroke(width);
+      } else if (build === "nib") {
+        // Broad-nib calligraphy: thick and thin strokes
+        for (let d = -28; d <= 28; d += 2) {
+          c.save();
+          c.translate(d * 0.8, -d * 0.6);
+          stroke(width);
+          c.restore();
+        }
+      } else {
+        stroke(width);
+        if (build === "inline") stroke(width * 0.22, "destination-out");
+        if (build === "outline") stroke(width - 22, "destination-out");
+        if (build === "stripes") {
+          stroke(width * 0.66, "destination-out");
+          stroke(width * 0.26);
+        }
+      }
+    });
+
+  let mark = layer(size, (c) => {
+    if (!pieces || build === "serif") {
+      place(c);
+      const fill = c.createLinearGradient(0, -140, 0, 140);
+      fill.addColorStop(0.5, ink(0));
+      fill.addColorStop(0.5, ink(1));
+      c.fillStyle = fill;
+      c.font = `${next() < 0.5 ? "italic " : ""}bold 330px Georgia, "Times New Roman", serif`;
       c.textAlign = "center";
       c.textBaseline = "middle";
-      c.fillText(initial, 0, 12);
+      c.fillText(initial, 0, 14);
       return;
     }
     const order = pieces.map((_, i) => i).filter((i) => i !== hero).concat(hero);
     for (const i of order) {
       const path = new Path2D(pieces[i]);
-      c.lineJoin = "round";
-      c.lineCap = i === hero ? "round" : "butt";
       if (i === hero) {
         // Concentric cut around the hero piece
+        c.save();
+        place(c);
         c.globalCompositeOperation = "destination-out";
         c.lineWidth = width + gap * 2;
-        c.strokeStyle = "#000";
+        c.lineCap = c.lineJoin = "round";
         c.stroke(path);
-        c.globalCompositeOperation = "source-over";
+        c.restore();
       }
-      c.lineWidth = width;
-      c.strokeStyle = emblem ? "#fff" : colors[(i + shift) % 3];
       if (finish === "ribbon") {
         c.shadowColor = "rgba(0,0,0,0.4)";
         c.shadowBlur = 22 * k;
       }
-      c.stroke(path);
+      c.drawImage(piece(path, i), 0, 0, 1000, 1000);
     }
   });
+
+  // Mosaic: rebuild the letter from small tiles, circles or diamonds
+  if (build === "mosaic") {
+    const n = 34;
+    const cell = 1000 / n;
+    const small = document.createElement("canvas");
+    small.width = small.height = n;
+    const sc = small.getContext("2d")!;
+    sc.drawImage(mark, 0, 0, n, n);
+    const data = sc.getImageData(0, 0, n, n).data;
+    const tile = pick(3);
+    mark = layer(size, (c) => {
+      for (let i = 0; i < n * n; i++) {
+        const [r, g, b, alpha] = data.slice(i * 4, i * 4 + 4);
+        if (alpha < 110) continue;
+        const x = ((i % n) + 0.5) * cell;
+        const y = (Math.floor(i / n) + 0.5) * cell;
+        const h2 = cell * 0.44;
+        c.fillStyle = `rgb(${r},${g},${b})`;
+        c.beginPath();
+        if (tile === 0) c.roundRect(x - h2, y - h2, h2 * 2, h2 * 2, 6);
+        else if (tile === 1) c.arc(x, y, h2, 0, Math.PI * 2);
+        else {
+          c.moveTo(x, y - cell * 0.58);
+          c.lineTo(x + cell * 0.58, y);
+          c.lineTo(x, y + cell * 0.58);
+          c.lineTo(x - cell * 0.58, y);
+        }
+        c.fill();
+      }
+    });
+  }
 
   const silhouette = (color: string) =>
     layer(size, (c) => {
